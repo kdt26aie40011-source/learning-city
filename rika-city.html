@@ -1,11 +1,10 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
-<title>りかシティ（試作）</title>
+<title>学習都市</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
@@ -71,6 +70,10 @@ input,select,textarea{color:#1F2D3A; background:#fff}
 .dbar i{display:block; width:12px; height:54px; background:var(--chip); border-radius:4px; position:relative; overflow:hidden}
 .dbar b{position:absolute; left:0; right:0; bottom:0; border-radius:4px}
 #rec{background:var(--panel); border:2px solid var(--gold); border-radius:12px; padding:6px 10px 8px; font-size:13px}
+#rec .goal{font-weight:700; margin:2px 0}
+#rec .gauge{height:8px; background:#E3E8EE; border-radius:99px; overflow:hidden; margin:3px 0 2px}
+#rec .gauge i{display:block; height:100%; background:linear-gradient(90deg,#2FB37A,#FFC93C); border-radius:99px}
+#rec .gnum{font-size:11px; color:#5A6068}
 #rec b{display:block; font-size:14px}
 #rec .row{margin-top:4px}
 .lookpad{display:flex; flex-wrap:wrap; gap:14px; align-items:center;}
@@ -188,6 +191,7 @@ input,select,textarea{color:#1F2D3A; background:#fff}
 .rw .lines{font-weight:500; font-size:13px; color:var(--sub); width:100%; border:0; padding:0}
 .acts{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
 .btn{border:2px solid var(--line); border-radius:12px; padding:5px 14px; font-weight:800; cursor:pointer; background:var(--chip)}
+.btn[aria-pressed="true"]{background:var(--gold); border-color:#1F2D3A}
 .btn.primary{background:var(--red); color:#fff}
 .warn{border:2px solid var(--red); border-radius:10px; padding:6px 10px; font-weight:800; color:var(--red); font-size:14px; margin:0 0 10px}
 .unlock{border:2px solid var(--line); background:var(--gold); color:#1F2D3A; border-radius:12px; padding:8px 12px; margin:0 0 8px; font-weight:800}
@@ -205,7 +209,7 @@ input,select,textarea{color:#1F2D3A; background:#fff}
 <div id="stage">
   <canvas id="c" aria-label="町の地図"></canvas>
   <div class="hud">
-    <span class="name">りかシティ</span>
+    <span class="name">学習都市</span>
     <button class="pill money medg" id="hMoney" aria-label="お金と倍率（タップで内訳）">💰 0</button>
     <span class="pill" id="hPop">👥 0</span>
     <span class="pill" id="hHappy">😠 不満 0%</span>
@@ -617,19 +621,19 @@ const ZB={
 const ZNAME={R:'住宅',C:'商業',I:'工業'}, ZCOL={R:'#4CB04F',C:'#3A86FF',I:'#E6A817'}, ZID={1:'R',2:'C',3:'I'}, ZNUM={R:1,C:2,I:3};
 /* j:中学生モードだけ  place: river/sea/water/mountain(となり) beach(その上) */
 const SV=[
-  {id:'wind',   name:'風力発電',       emoji:'🌬', cost:400,  up:.15, pow:10, prad:5, desc:'まわり5マスに電気（海辺や山のそばだと強い）'},
-  {id:'tank',   name:'給水塔',         emoji:'🚰', cost:400,  up:.15, wat:12, wrad:4, noroad:true, desc:'地下水をくみ上げて、まわり4マスに水をくばる。道路がなくても建てられる'},
-  {id:'septic', name:'浄化槽',         emoji:'🚽', cost:350,  up:.12, sew:12, srad:4, desc:'まわり4マスの下水をきれいにする（小さい）'},
+  {id:'wind',   name:'風力発電',       emoji:'🌬', cost:400,  up:.15, pow:10, prad:5, desc:'風で発電（海辺や山のそばだと強い）。電柱で電気を送る'},
+  {id:'tank',   name:'給水塔',         emoji:'🚰', cost:400,  up:.15, wat:12, wrad:4, noroad:true, desc:'地下水をくみ上げて、まわり4マスに水をくばる（1つで12けん分）。水道管がいらず、道路がなくても建てられる。台風や地震で浄水場が止まったときも、まわりに水をくばれる'},
+  {id:'septic', name:'浄化槽',         emoji:'🚽', cost:350,  up:.12, sew:12, srad:4, desc:'まわり4マスの下水をきれいにする（1つで12けん分）。水道管がいらない。大雨や台風で下水処理場が止まったときも、まわりの下水を受け止める'},
   {id:'park',   name:'公園',           emoji:'🌳', cost:300,  up:.10, cov:['park',3], desc:'まわりが住みやすくなり、公害がへる', un:{t:'ev',n:2,rp:10}},
   {id:'fire',   name:'消防署',         emoji:'🚒', cost:800,  up:.50, cov:['fire',6], fpw:2, fph:1, desc:'横2マス。火事から町を守る', un:{esc:true,t:'bo',n:2}, resp:'🔥火事'},
-  {id:'police', name:'警察署',         emoji:'🚓', cost:800,  up:.50, cov:['police',6], fpw:2, fph:1, desc:'横2マス。町の安全を守る', un:{esc:true,t:'so',n:2}, resp:'🏍暴走族・🕶犯罪者グループ'},
-  {id:'clinic', name:'病院',           emoji:'🏥', cost:900,  up:.50, cov:['health',6], desc:'病気やけがをなおす', un:{t:'ev',n:4,rp:20}},
-  {id:'school', name:'学校',           emoji:'🏫', cost:1000, up:.60, cov:['school',7], desc:'1つで4区画（2×2の土地）をカバー。建てた区画と、学校に近い側のとなりの区画にとどく。学校がとどかない地域は、日が変わるたびに生産性が10%ずつ下がる', un:{t:'so',n:4,rp:30}},
+  {id:'police', name:'警察署',         emoji:'🚓', cost:800,  up:.50, cov:['police',6], fpw:2, fph:1, desc:'横2マス。町の安全を守る。1つで4区画（2×2の土地）をカバー（建てた区画と、近い側のとなりの区画）', un:{esc:true,t:'so',n:2}, resp:'🏍暴走族・🕶犯罪者グループ'},
+  {id:'clinic', name:'病院',           emoji:'🏥', cost:900,  up:.50, cov:['health',6], fpw:3, fph:2, desc:'3×2マス。病気やけがをなおす。1つで4区画（2×2の土地）をカバー（建てた区画と、近い側のとなりの区画）', un:{t:'ev',n:4,rp:20}},
+  {id:'school', name:'学校',           emoji:'🏫', cost:1000, up:.60, fpw:3, fph:2, cov:['school',7], desc:'1つで4区画（2×2の土地）をカバー。建てた区画と、学校に近い側のとなりの区画にとどく。学校がとどかない地域は、日が変わるたびに生産性が10%ずつ下がる', un:{t:'so',n:4,rp:30}},
   {id:'solar',  name:'太陽光発電',     emoji:'☀️', cost:1200, up:.30, pow:18, prad:5, desc:'光で発電（山やビルのかげはにがて）', un:{t:'en',n:2,rp:25}},
-  {id:'purify', name:'浄水場',         emoji:'🧪', cost:1800, up:.60, wat:70, wrad:3, place:'river', desc:'川のとなりに。下水処理場より上流（山の方）に建てよう', un:{t:'wa',n:2,rp:30}},
-  {id:'sewer',  name:'下水処理場',     emoji:'🫧', cost:1800, up:.60, sew:70, srad:3, place:'water', desc:'川か海のとなりに。浄水場より下流に建てよう', un:{t:'wa',n:4,rp:35}},
+  {id:'purify', name:'浄水場',         emoji:'🧪', cost:1800, up:.60, wat:70, wrad:40, unl:true, place:'river', desc:'川のとなりに。半径40マスの中なら、水道管でつないだ建物に水をいくらでもくばれる。下水処理場より上流（山の方）に建てよう', un:{t:'wa',n:1,rp:15}},
+  {id:'sewer',  name:'下水処理場',     emoji:'🫧', cost:1800, up:.60, sew:70, srad:40, unl:true, place:'water', desc:'川か海のとなりに。半径40マスの中なら、水道管でつないだ建物の下水をいくらでも処理できる。浄水場より下流に建てよう', un:{t:'wa',n:2,rp:20}},
   {id:'coal',   name:'火力発電所',     emoji:'🏭', cost:2000, up:.80, pow:70, prad:9, pol:[4,.9], co2:3, desc:'たくさん発電、公害とCO₂が出る（冷やす水がある川や海のとなりが◎）', un:{t:'en',n:4,rp:35}},
-  {id:'bigwind',name:'大型風力発電',   emoji:'🌀', cost:2500, up:.50, pow:35, prad:7, desc:'強い風でたくさん発電（海辺や山のそばが◎）', un:{t:'ea',n:4,rp:45}},
+  {id:'bigwind',name:'大型風力発電',   emoji:'🌀', cost:2500, up:.50, pow:60, prad:7, fp:2, desc:'2×2マス。強い風でたくさん発電（海辺や山のそばが◎）', un:{t:'ea',n:4,rp:45}},
   {id:'court',  name:'裁判所',         emoji:'⚖️', cost:3000, up:.70, j:true, desc:'町の犯罪を大きくへらす（警察とセット）', un:{esc:true,t:'so',n:6}, resp:'🕶犯罪者グループ'},
   {id:'bousai', name:'防災センター',   emoji:'🆘', cost:4000, up:.80, j:true, desc:'災害を早く知らせ、地震のひがいをへらす', un:{esc:true,t:'bo',n:4}, resp:'🫨地震（すべての災害を予告）'},
   {id:'levee',  name:'堤防',           emoji:'🧱', cost:1500, up:.20, j:true, place:'water', desc:'川や海のとなりに。まわり5マスを洪水から守る', un:{esc:true,t:'bo',n:6}, resp:'🌀台風・洪水'},
@@ -640,7 +644,7 @@ const SV=[
   {id:'tsunami',name:'津波避難タワー', emoji:'🗼', cost:3500, up:.50, j:true, cov:['tsunami',6], desc:'海の近くに。まわり6マスの人が高い所へにげられ、津波のひがいをふせぐ', un:{esc:true,t:'bo',n:6}, resp:'🌊津波'},
   {id:'sabo',   name:'砂防ダム',       emoji:'⛰', cost:3000, up:.40, j:true, place:'mountain', cov:['sabo',6], desc:'山のとなりに。土砂をせき止めて、まわり6マスを土砂くずれから守る', un:{esc:true,t:'bo',n:6}, resp:'🟫土砂くずれ'},
   {id:'cool',   name:'クールシェルター', emoji:'🧊', cost:2500, up:.50, cov:['cool',6], desc:'すずしい休けい所。まわり6マスの住民を熱中症から守り、熱波の電気の使いすぎもへらす', un:{esc:true,t:'ea',n:4}, resp:'🥵熱波'},
-  {id:'forest', name:'植林地',         emoji:'🌲', cost:800,  up:.05, co2:-2, noroad:true, desc:'木を植えて二酸化炭素（CO₂）をすいこむ。道路がなくても植えられる', un:{t:'ev',n:6,rp:40}},
+  {id:'forest', name:'植林地',         emoji:'🌲', cost:2400, up:.10, co2:-7, fp:2, noroad:true, desc:'2×2マスに木を植えて、二酸化炭素（CO₂）をすいこむ。道路がなくても植えられる', un:{t:'ev',n:6,rp:40}},
   {id:'recycle',name:'リサイクルセンター', emoji:'♻️', cost:3000, up:.60, cov:['recycle',6], desc:'ごみを資源にもどす。まわり6マスの工場が出すCO₂を半分にする', un:{t:'ev',n:8,rp:70}},
   {id:'geo',    name:'地熱発電所',     emoji:'♨️', cost:4500, up:.70, pow:55, prad:7, place:'mountain', desc:'山のとなりに。地下の熱で発電。CO₂をほとんど出さない', un:{t:'ea',n:6,rp:80}},
   {id:'owind',  name:'洋上風力発電',   emoji:'🌊', cost:5000, up:.80, pow:65, prad:7, place:'onsea', desc:'海の上に建てる大きな風車。強い海風で発電し、CO₂を出さない', un:{t:'en',n:8,rp:90}},
@@ -653,7 +657,7 @@ const SV=[
   {id:'tvtower',name:'電波塔',         emoji:'📡', cost:15000, up:1.0, tour:12, quiz:.1, show:{gen:3}, desc:'テレビやラジオの電波を送る高い塔。展望台が人気', un:{t:'en',n:6,rp:100}},
   {id:'sthermal',name:'太陽熱発電所',  emoji:'🌞', cost:12000, up:1.2, pow:90, prad:8, show:{gen:4}, desc:'鏡で日光を集めてお湯をわかし、発電する。晴れた昼が得意', un:{t:'en',n:8,rp:150}},
   {id:'space',  name:'宇宙センター',   emoji:'🚀', cost:80000, up:4.0, tour:60, quiz:.3, fp:2, show:{gen:5}, desc:'2×2マス。ロケットを打ち上げる。見学の人がたくさん来て、研究もはかどる', un:{t:'any',n:30,rp:300}},
-  {id:'pool',   name:'市民プール',     emoji:'🏊', cost:3000, up:.50, cov:['park',4], show:{opened:8}, desc:'まわり4マスが住みやすくなり、熱波のときも涼しくすごせる', un:{t:'ev',n:4,rp:60}},
+  {id:'pool',   name:'市民プール',     emoji:'🏊', cost:3000, up:.50, cov:['park',8], show:{opened:8}, desc:'まわり8マス（だいたい1区画分）が住みやすくなり、熱波のときも涼しくすごせる', un:{t:'ev',n:4,rp:60}},
   {id:'kishodai',name:'気象台',        emoji:'🌡', cost:5000, up:.80, show:{opened:12}, desc:'天気を観測して予報を出す。災害を前もって知らせてくれる', un:{t:'ea',n:6,rp:90}},
   {id:'tenmon', name:'天文台',         emoji:'🔭', cost:6000, up:.80, quiz:.25, tour:8, show:{opened:16}, desc:'星や惑星を観測する。研究がはかどり、星を見に人も来る', un:{t:'ea',n:8,rp:120}},
   {id:'desal',  name:'海水淡水化プラント', emoji:'🧂', cost:9000, up:1.2, wat:60, wrad:5, place:'sea', show:{opened:20}, desc:'海のとなりに。海水から塩をのぞいて、飲める水をたっぷり作る', un:{t:'wa',n:6,rp:120}},
@@ -663,7 +667,7 @@ const SV=[
   {id:'unihosp',name:'大学病院',       emoji:'🏥', cost:20000, up:2.0, cov:['health',10], show:{hi:true}, desc:'最新の医りょうを研究する大きな病院。まわり10マスの人が安心してくらせる', un:{t:'so',n:6,rp:200,hi:true}},
   {id:'pond',   name:'ため池',         emoji:'💧', cost:2000, up:.30, desc:'雨水をためておき、日照りのときに水を送る', un:{esc:true,t:'wa',n:4}, resp:'☀️日照り'},
   {id:'hokenjo',name:'保健所',         emoji:'🧪', cost:2500, up:.50, desc:'手洗い・予防のよびかけやワクチンで、感染症の広がりをおさえる', un:{esc:true,t:'ev',n:6}, resp:'🦠感染症の流行'},
-  {id:'battery',name:'蓄電所',         emoji:'🔋', cost:3000, up:.60, desc:'電気をためておき、停電のときに町へ送る', un:{esc:true,t:'en',n:4}, resp:'⚡大停電'},
+  {id:'battery',name:'蓄電所',         emoji:'🔋', cost:3000, up:.60, noroad:true, desc:'電柱につなぐと、昼など電気があまったときにためて、夜や大停電で足りないときに自動で送る（1つで30,000ためられる）', un:{esc:true,t:'en',n:4}, resp:'⚡大停電'},
   {id:'airwatch',name:'大気観測所',    emoji:'📡', cost:2500, up:.50, desc:'空気のよごれをはかり、工場に注意報を出してスモッグをへらす', un:{esc:true,t:'ea',n:4}, resp:'🌫光化学スモッグ'},
   {id:'cyber',  name:'サイバー対策センター', emoji:'🖥', cost:3500, up:.70, desc:'ネットの犯罪を見はり、お店のシステムを守る', un:{esc:true,t:'so',n:4}, resp:'💻サイバー犯罪'},
   {id:'station',name:'駅',             emoji:'🚉', cost:3000, up:.60, cov:['train',6], place:'rail', fpw:4, fph:2, desc:'横4×縦2マス。線路のとなりに。線路でつながった駅が2つ以上あると電車が走り、まわりの渋滞がへって住みやすくなる', un:{t:'tr',n:4,rp:60}},
@@ -671,7 +675,7 @@ const SV=[
   {id:'garage', name:'立体駐車場',     emoji:'🏢', cost:20000, up:.60, fp:3, cov:['metro',3], desc:'3×3マスの立体駐車場。ふつうの駐車場1マスの40倍かせぎ、まわり3マスの渋滞もへらす。駐車場9マス分と数える（人口50人につき1マス分まで）', un:{t:'tr',n:8,rp:120}},
   {id:'metro',  name:'地下鉄の駅',     emoji:'🚇', cost:3500, up:.80, cov:['metro',5], desc:'まわりの交通じゅうたいをへらす', un:{t:'tr',n:4,rp:80}},
   {id:'dam',    name:'水力発電ダム',   emoji:'🌊', cost:6000, up:1.0, pow:140, wat:30, prad:10, wrad:3, place:'river', desc:'川のとなりに。電気と水をたっぷり', un:{t:'wa',n:6,rp:70}},
-  {id:'port',   name:'港',             emoji:'⚓', cost:7000, up:1.0, tour:6, place:'onsea', fp:3, desc:'3×3マスの大きな港。海の上に作る（どこか1マスが陸の道路に面していること）。「🚢貿易」タブで、農業・漁業・工業のかせぎを貿易に回せる', un:{perm:true,pts:10,t:'so',n:8,rp:100}},
+  {id:'port',   name:'港',             emoji:'⚓', cost:7000, up:1.0, tour:6, place:'half', fpw:16, fph:8, noroad:true, desc:'区画の半分（16×8マス）を使う大きな港。海に面した自分の区画をタップすると、海側の半分に作る（道路のとなりであること）。「🚢貿易」タブで、農業・漁業・工業のかせぎを貿易に回せる', un:{perm:true,pts:10,t:'so',n:8,rp:100}},
   {id:'hwy',    name:'高速道路',       emoji:'🛣', cost:0, up:0, hwyTool:true, desc:'「道路」タブで引ける速い道。通行料で毎秒かせぎ、町の渋滞もへらす。乗り降りする所（ふつうの道路とつながる所）は2マス以上の太さが必要。1マスのままだと渋滞しやすく、住民の不満がたまる', un:{perm:true,pts:20,t:'tr',n:10,rp:150}},
   {id:'airport',name:'空港',           emoji:'✈️', cost:1000000000, up:6.0, tour:25, place:'airport', fpw:32, fph:16, noroad:true, desc:'海に面した自分の区画を、となり合わせで2つ使う大きな施設（中には何も建っていないこと）。飛行機が着陸するたびに、150秒間 町の収益が1.5倍になる。1つまで', un:{perm:true,pts:30,t:'tr',n:12,rp:300}},
   {id:'amuse',  name:'遊園地',         emoji:'🎡', cost:20000, up:2.0, tour:30, fp:2, desc:'2×2マス。観覧車やジェットコースターで、観光客がたくさん来る', un:{perm:true,pts:8,t:'tr',n:6,rp:120}},
@@ -744,6 +748,9 @@ const knowMul=()=>knowBase()*hardMul();
 const eduMul=b=>Math.max(0,1-.1*(b.edu||0));
 /* 駐車場は人口50人につき1マス分まで（立体駐車場は9マス分と数える） */
 const PARK_PER=50, parkUsed=()=>S.blds.reduce((a,b)=>a+(b.k==='plot'?1:b.k==='garage'?9:0),0), parkCap=()=>Math.floor((stat.pop||0)/PARK_PER);
+const BATT_CAP=30000, BATT_RATE=60, POLE_COST=10;
+const poleLinked=b=>{ for(const [tx,tz] of fpTiles(b.k,b.x,b.z,b.rot||0)) for(let dz=-2;dz<=2;dz++) for(let dx=-2;dx<=2;dx++){ const x=tx+dx,z=tz+dz; if(inb(x,z)&&poleP&&poleP[idx(x,z)]) return true; } return false; };
+function battTick(){ if(S.phase!=='town') return; S.batt=Math.max(0,Math.min(stat.battCap||0,(S.batt||0)+(stat.battIn||0)*.9-(stat.battOut||0))); }
 const AIR_CYC=[20,15,10,5], AIR_BUFF=150, airHalf=()=>AIR_CYC[Math.min(3,upLv('airfreq'))]*30, airMul=()=>S.airBuffT>0&&S.blds.some(b=>b.k==='airport')?1.5:1;
 const tradeLen=()=>300-60*upLv('shipfreq'), shipN=()=>1+upLv('ships');
 const TRADE_SEC=[
@@ -784,10 +791,10 @@ const ROAD_COST=12;
 const SAVE_KEY='rika-city-v2';
 const newSeed=()=>Math.floor(Math.random()*1e9);
 function fresh(seed){ const own={'1,1':1};
-  return {mode:null, phase:'village', money:200, rp:0, taxTotal:0, medals:0, pts:0, ach:{}, okEver:{}, hdEver:{}, notes:[], review:null, triviaSeen:{}, earnAll:0, corrAll:0, everUn:[], taxSeen:0, streak:0, bestStreak:0, built:{}, upg:{}, perm:[], trade:{agri:0,fish:0,ind:0}, tradeT:300, delay:null, co2:0, wx:null, limbo:false, gen:1, seed:seed||newSeed(), own, sx:AREA, vb:VX0B, vs:9, entr:{x:AREA+8,z:AREA+8}, W:64+AREA, H:64, road:'', zone:'', pipe:'', blds:[], unlocked:[...START_UNLOCK],
+  return {mode:null, phase:'village', money:200, rp:0, taxTotal:0, medals:0, pts:0, ach:{}, okEver:{}, hdEver:{}, notes:[], review:null, triviaSeen:{}, earnAll:0, corrAll:0, everUn:[], taxSeen:0, streak:0, bestStreak:0, built:{}, upg:{}, perm:[], trade:{agri:0,fish:0,ind:0}, tradeT:300, delay:null, co2:0, wx:null, limbo:false, gen:1, seed:seed||newSeed(), own, sx:AREA, vb:VX0B, vs:9, fpVer:3, poleVer:2, portVer:1, entr:{x:AREA+8,z:AREA+8}, W:64+AREA, H:64, road:'', zone:'', pipe:'', blds:[], unlocked:[...START_UNLOCK],
     correct:{}, correctHi:{}, revealed:[], seenLife:{}, seenEver:{}, prevKnown:{}, clock:60, nextDis:300, debuffs:[], nextGold:60, buff:null, buffs:[], goldGot:0, last:Date.now()}; }
 let S=fresh();
-try{ const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(d&&typeof d==='object'&&!Array.isArray(d)){ S=Object.assign(fresh(d.seed),d); if(d.sx==null){ S.sx=0; S.entr=(d.road&&d.road.length)?{x:0,z:EZ}:{x:VX0B+VS,z:VZ0-1}; if(!d.own) S.own={'0,1':1}; } } if(!Array.isArray(S.blds)) S.blds=[]; if(!S.own||typeof S.own!=='object') S.own={'0,1':1}; if(d&&d.pts==null) S.pts=S.medals||0; if(!S.upg||typeof S.upg!=='object') S.upg={}; if(!Array.isArray(S.perm)) S.perm=[]; if(!S.ach||typeof S.ach!=='object') S.ach={}; if(!Array.isArray(S.notes)) S.notes=[]; if(!S.okEver||typeof S.okEver!=='object'){ S.okEver={}; Object.keys(S.seenLife||{}).forEach(k=>{ if(k.startsWith('ok:')) S.okEver[k.slice(3)]=1; }); } Object.keys(S.ach).forEach(k=>{ if(k.startsWith('unlock')) delete S.ach[k]; }); if(d&&d.corrAll==null) S.corrAll=Object.values(S.correct||{}).reduce((a,b)=>a+b,0); if(d&&d.earnAll==null) S.earnAll=S.taxTotal||0; if(d&&d.taxSeen==null) S.taxSeen=S.taxTotal||0; if(!Array.isArray(S.everUn)) S.everUn=[]; if(!S.built||typeof S.built!=='object'){ S.built={}; (S.blds||[]).forEach(b=>{ const k=b.k==='V'?b.vt:b.k; S.built[k]=(S.built[k]||0)+1; }); } if(!S.trade) S.trade={agri:0,fish:0,ind:0}; }catch(e){}
+try{ const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(d&&typeof d==='object'&&!Array.isArray(d)){ S=Object.assign(fresh(d.seed),d); if(d.fpVer==null) S.fpVer=0; if(d.poleVer==null) S.poleVer=0; if(d.portVer==null) S.portVer=0; if(d.sx==null){ S.sx=0; S.entr=(d.road&&d.road.length)?{x:0,z:EZ}:{x:VX0B+VS,z:VZ0-1}; if(!d.own) S.own={'0,1':1}; } } if(!Array.isArray(S.blds)) S.blds=[]; if(!S.own||typeof S.own!=='object') S.own={'0,1':1}; if(d&&d.pts==null) S.pts=S.medals||0; if(!S.upg||typeof S.upg!=='object') S.upg={}; if(!Array.isArray(S.perm)) S.perm=[]; if(!S.ach||typeof S.ach!=='object') S.ach={}; if(!Array.isArray(S.notes)) S.notes=[]; if(!S.okEver||typeof S.okEver!=='object'){ S.okEver={}; Object.keys(S.seenLife||{}).forEach(k=>{ if(k.startsWith('ok:')) S.okEver[k.slice(3)]=1; }); } Object.keys(S.ach).forEach(k=>{ if(k.startsWith('unlock')) delete S.ach[k]; }); if(d&&d.corrAll==null) S.corrAll=Object.values(S.correct||{}).reduce((a,b)=>a+b,0); if(d&&d.earnAll==null) S.earnAll=S.taxTotal||0; if(d&&d.taxSeen==null) S.taxSeen=S.taxTotal||0; if(!Array.isArray(S.everUn)) S.everUn=[]; if(!S.built||typeof S.built!=='object'){ S.built={}; (S.blds||[]).forEach(b=>{ const k=b.k==='V'?b.vt:b.k; S.built[k]=(S.built[k]||0)+1; }); } if(!S.trade) S.trade={agri:0,fish:0,ind:0}; }catch(e){}
 if(Array.isArray(S.areas)){ S.areas.forEach((v,a)=>{ if(v) S.own[(a%4)+','+((a/4)|0)]=1; }); delete S.areas; }
 /* モード：e＝小学生（やさしい）、j＝中学生（本格的＋少しの補助）、a＝大人（補助なし） */
 const EASY=()=>S.mode!=='j'&&S.mode!=='a', ADULT=()=>S.mode==='a';
@@ -800,7 +807,7 @@ const UPG=[
   {id:'rpstart',emoji:'📚', name:'研究ノートの引き継ぎ', desc:lv=>`再誕したときの🔬 +${fmtN(upRpStart(lv))}`, base:2, max:5},
   {id:'build', emoji:'🏷', name:'建設費ダウン', desc:lv=>`施設・道路・区画・村の建物が ${pctDown(Math.pow(.95,lv))}%安い`, base:2, max:20},
   {id:'upkeep',emoji:'🧾', name:'維持費ダウン', desc:lv=>`施設や道路の維持費が ${pctDown(Math.pow(.92,lv))}%安い`, base:2, max:15},
-  {id:'range', emoji:'📡', name:'施設の効果範囲アップ', desc:lv=>`電気・水・消防・警察・学校などの範囲 +${lv}マス`, base:3, max:5},
+  {id:'range', emoji:'📡', name:'施設の効果範囲アップ', desc:lv=>`水・消防・バス・地下鉄・プールなどの範囲 +${lv}マス（学校・警察署・病院は区画単位なので変わらない）`, base:3, max:5},
   {id:'star',  emoji:'⭐', name:'ラッキースターが出やすい', desc:lv=>`ラッキースターが ${Math.round((1/Math.pow(.88,lv)-1)*100)}%ひんぱんに出る`, base:2, max:10},
   {id:'shipfreq',emoji:'⏱', name:'貿易船がよく来る', desc:lv=>`貿易船が ${5-lv}分に1回 来る`, base:6, max:4},
   {id:'airfreq',emoji:'🛫', name:'飛行機がよく飛ぶ', desc:lv=>`飛行機の1往復（離陸→着陸）が ${AIR_CYC[lv]}分`, base:12, grow:3, max:3},
@@ -855,7 +862,9 @@ const goldDur=d=>Math.round(d*(1+.5*upLv('gDur')));
 const focusMul=k=>buffsOn().reduce((m,b)=>m*(b.type==='focus'&&b.target===k?20:1),1);
 const buildMul=()=>buffsOn().reduce((m,b)=>m*(b.type==='rush'?.5:1),1)*Math.pow(.95,upLv('build'));
 const svCount=id=>S.blds.filter(b=>b.k===id).length;
-const svCost=id=>Math.round(SVM[id].cost*cMul()*buildMul()*Math.pow(1.15,svCount(id)));
+/* 💹 転生するたびに物価が少し上がる（施設+5%・土地+10%） */
+const priceUp=()=>Math.pow(1.05,Math.max(0,(S.gen||1)-1)), landUp=()=>Math.pow(1.10,Math.max(0,(S.gen||1)-1));
+const svCost=id=>Math.round(SVM[id].cost*cMul()*buildMul()*priceUp()*Math.pow(1.15,svCount(id)));
 const ZONE_BASE={R:8,C:10,I:10}, PIPE_COST=6;
 function geo(base,r,n,k){ return k<=0?0:base*Math.pow(r,n)*(Math.pow(r,k)-1)/(r-1); }
 function countArr(a,v){ let n=0; for(let i=0;i<a.length;i++) if(v==null?a[i]:a[i]===v) n++; return n; }
@@ -865,7 +874,7 @@ function roadCostFor(tiles){ let n=roadCount(), c=0; tiles.forEach(t=>{ const i=
 function zoneCostFor(k,cnt){ return Math.ceil(geo(ZONE_BASE[k],1.004,countArr(zone,ZNUM[k]),cnt)*cMul()*buildMul()); }
 function pipeCostFor(cnt){ return Math.ceil(geo(PIPE_COST,1.003,pipeCount(),cnt)*cMul()*buildMul()); }
 const ownCount=()=>Object.keys(S.own).length;
-const areaCost=()=>{ const n=ownCount(), L=AREA_COST.length, base=n<L?AREA_COST[n]:AREA_COST[L-1]*Math.pow(1.45,n-L+1); return Math.round(base*(EASY()?.6:ADULT()?1:.8)); };
+const areaCost=()=>{ const n=ownCount(), L=AREA_COST.length, base=n<L?AREA_COST[n]:AREA_COST[L-1]*Math.pow(1.6,n-L+1); return Math.round(base*(EASY()?.6:ADULT()?1:.8)*landUp()); };
 
 /* ================= 地図 ================= */
 const idx=(x,z)=>z*W+x, inb=(x,z)=>x>=0&&z>=0&&x<W&&z<H;
@@ -874,9 +883,12 @@ const areaOf=(x,z)=>akey((x/AREA)|0,(z/AREA)|0);
 /* 学校は1つで4区画（2×2の土地）をカバー：建てた区画と、学校に近い側のとなり3区画 */
 function schoolAreas(x,z){ const ax=(x/AREA)|0, az=(z/AREA)|0; let dx=(x%AREA)<AREA/2?-1:1, dz=(z%AREA)<AREA/2?-1:1; if(ax+dx<0) dx=1; if(az+dz<0) dz=1;
   return [[ax,az],[ax+dx,az],[ax,az+dz],[ax+dx,az+dz]].filter(([a,b])=>a>=0&&b>=0); }
+/* 学校・警察署・病院は「区画」単位でとどく（建てた区画＋近い側のとなりの区画＝2×2の土地） */
+const AREA_COV=['school','police','clinic'];
+const inAreas=(L,x,z)=>L.some(([ax,az])=>((x/AREA)|0)===ax&&((z/AREA)|0)===az);
 function markSchool(x,z,arr){ for(const [ax,az] of schoolAreas(x,z)) for(let zz=az*AREA;zz<(az+1)*AREA;zz++) for(let xx=ax*AREA;xx<(ax+1)*AREA;xx++) if(inb(xx,zz)) arr[idx(xx,zz)]=1; }
 const owned=(x,z)=>x>=0&&z>=0&&!!S.own[areaOf(x,z)];
-let terr, isle, road, zone, occ, tree, mtnH, pipe, rail;
+let terr, isle, road, zone, occ, tree, mtnH, pipe, rail, pole;
 /* ================= 鉄道（駅と線路） =================
    線路でつながった駅が2つ以上あると電車が走る。遅延すると、駅のまわりの住民の不満が上がる */
 const RAIL_COST=15;
@@ -980,9 +992,10 @@ function genMap(){
 }
 function terrainAt(x,z){ if(inb(x,z)){ const i=idx(x,z); return {t:terr[i],isle:isle[i]}; } return genTile(x-(S.sx||0),z); }
 function loadGrid(){
-  road=new Uint8Array(W*H); zone=new Uint8Array(W*H); pipe=new Uint8Array(W*H); rail=new Uint8Array(W*H); occ=new Int32Array(W*H).fill(-1);
+  road=new Uint8Array(W*H); zone=new Uint8Array(W*H); pipe=new Uint8Array(W*H); rail=new Uint8Array(W*H); pole=new Uint8Array(W*H); occ=new Int32Array(W*H).fill(-1);
   if(S.rail&&S.rail.length===W*H) for(let i=0;i<W*H;i++) rail[i]=+S.rail[i];
   if(S.pipe&&S.pipe.length===W*H) for(let i=0;i<W*H;i++) pipe[i]=+S.pipe[i];
+  if(S.pole&&S.pole.length===W*H) for(let i=0;i<W*H;i++) pole[i]=+S.pole[i];
   if(S.road.length===W*H){ for(let i=0;i<W*H;i++){ road[i]=+S.road[i]; zone[i]=+S.zone[i]; } }
   else layCross();
   if(!S.entr) S.entr={x:Math.floor(VX0/AREA)*AREA+8,z:Math.floor(VZ0/AREA)*AREA+8};
@@ -993,7 +1006,7 @@ function layCross(){ const ax0=Math.floor(VX0/AREA)*AREA, az0=Math.floor(VZ0/ARE
   for(let x=ax0;x<ax0+AREA;x++) if(inb(x,cz)&&!isWater(idx(x,cz))) road[idx(x,cz)]=1;
   for(let z=az0;z<az0+AREA;z++) if(inb(cx,z)&&!isWater(idx(cx,z))) road[idx(cx,z)]=1;
   S.entr={x:cx,z:cz}; }
-function packGrid(){ S.W=W; S.H=H; S.road=Array.from(road).join(''); S.zone=Array.from(zone).join(''); S.pipe=Array.from(pipe).join(''); S.rail=Array.from(rail).join(''); }
+function packGrid(){ S.W=W; S.H=H; S.road=Array.from(road).join(''); S.zone=Array.from(zone).join(''); S.pipe=Array.from(pipe).join(''); S.rail=Array.from(rail).join(''); S.pole=Array.from(pole).join(''); }
 function save(){ packGrid(); S.last=Date.now(); try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} }
 
 /* ================= ネットワーク ================= */
@@ -1047,20 +1060,39 @@ const has=id=>S.blds.some(b=>b.k===id);
 function vcount(id){ return S.blds.filter(b=>b.k==='V'&&b.vt===id).length; }
 function vcost(id){ return Math.ceil(VBM[id].cost*Math.pow(1.12,vcount(id))*buildMul()); }
 function villageSim(){
-  let pop=0,coin=0,pwS=0,pwU=0,wtS=0,wtU=0,pol=0;
-  for(const b of S.blds){ const v=VBM[b.vt]; if(!v) continue; pop+=v.pop||0; coin+=v.coin||0; if((v.pw||0)>0) pwS+=v.pw*(b.vt==='solar'?daylight()*sunK():b.vt==='vwind'?windK():1); else pwU+=-(v.pw||0)*(1-.5*(1-daylight())); if((v.wt||0)>0) wtS+=v.wt; else wtU+=-(v.wt||0); pol+=v.pol||0; }
+  let pop=0,coin=0,pwS=0,pwU=0,wtS=0,wtU=0,pol=0,noPw=0;
+  /* ⚡ 村でも電気は電柱で送る：風車など→電柱→家 */
+  poleNet(); const nearLive=(x,z)=>{ for(let dz=-2;dz<=2;dz++) for(let dx=-2;dx<=2;dx++){ const nx=x+dx,nz=z+dz; if(inb(nx,nz)&&poleP[idx(nx,nz)]) return true; } return false; };
+  for(const b of S.blds){ const v=VBM[b.vt]; if(!v) continue; pop+=v.pop||0; coin+=v.coin||0;
+    if((v.pw||0)>0){ b.plink=nearLive(b.x,b.z); if(b.plink) pwS+=v.pw*(b.vt==='solar'?daylight()*sunK():b.vt==='vwind'?windK():1); b.nopw=false; }
+    else if((v.pw||0)<0){ b.plink=undefined; b.nopw=!nearLive(b.x,b.z); if(b.nopw) noPw++; else pwU+=-(v.pw||0)*(1-.5*(1-daylight())); }
+    else b.nopw=false;
+    if((v.wt||0)>0) wtS+=v.wt; else wtU+=-(v.wt||0); pol+=v.pol||0; }
   pwS=Math.round(pwS*upK('power')); pwU=Math.round(pwU); wtS=Math.round(wtS*upK('water'));
   const pr=pwU?Math.min(1,pwS/pwU):1, wr=wtU?Math.min(1,wtS/wtU):1, smog=Math.max(0,pol);
   const vMul=(.25+.75*Math.min(pr,wr))/(1+.06*smog)*medalMul()*achMul()*knowMul();
   const income=(pop*.25*upX('xR')*focusMul('R')+coin*(.7+.6*daylight())*upK('prod')*upX('xC')*focusMul('C'))*vMul;
-  for(const b of S.blds){ const v=VBM[b.vt]; if(!v) continue; b.inc=((v.pop||0)*.25*upX('xR')*focusMul('R')+(v.coin||0)*(.7+.6*daylight())*upK('prod')*upX('xC')*focusMul('C'))*vMul; }
-  stat={...stat,unrest:0,prod:100,jamPct:0,pop,jobs:0,cj:0,ij:0,pwS,pwU,wtS,wtU,swS:0,swU:0,income,upkeep:0,happy:0,dR:0,dC:0,dI:0,quiz:1,crime:0,dirty:0,tour:0,smog};
+  for(const b of S.blds){ const v=VBM[b.vt]; if(!v) continue; b.inc=((v.pop||0)*.25*upX('xR')*focusMul('R')+(v.coin||0)*(.7+.6*daylight())*upK('prod')*upX('xC')*focusMul('C'))*vMul*(b.nopw?.3:1); }
+  const income2=S.blds.reduce((a,b)=>a+(VBM[b.vt]?b.inc:0),0);
+  stat={...stat,noPw,unrest:0,prod:100,jamPct:0,pop,jobs:0,cj:0,ij:0,pwS,pwU,wtS,wtU,swS:0,swU:0,income:income2,upkeep:0,happy:0,dR:0,dC:0,dI:0,quiz:1,crime:0,dirty:0,tour:0,smog};
 }
-let powCov, watCov, sewCov, pipeW, pipeS;
+let powCov, poleP, watCov, sewCov, pipeW, pipeS, unlW, unlS, radW, radS, pipeUW, pipeUS;
 function allocSim(){ const U=()=>new Uint8Array(W*H);
   connected=U(); nearRoad=U(); cov={park:U(),fire:U(),health:U(),police:U(),school:U(),metro:U(),levee:U(),train:U(),tsunami:U(),sabo:U(),cool:U(),recycle:U()};
-  pollution=new Float32Array(W*H); traffic=new Float32Array(W*H); powCov=U(); watCov=U(); sewCov=U(); pipeW=U(); pipeS=U(); netDirty=true; }
-const WATER_SRC=['tank','purify','dam'], SEW_SRC=['septic','sewer'];
+  pollution=new Float32Array(W*H); traffic=new Float32Array(W*H); powCov=U(); poleP=U(); watCov=U(); sewCov=U(); pipeW=U(); pipeS=U(); unlW=U(); unlS=U(); radW=U(); radS=U(); pipeUW=U(); pipeUS=U(); netDirty=true; }
+const WATER_SRC=['tank','dam'], SEW_SRC=['septic'];
+/* 🛠 チート用のつまみ（チートを使わないときは何もしない） */
+/* 🌀 災害で浄水場(w)・下水処理場(s)が止まる。止まっている間は、給水塔・浄化槽だけがたより */
+const haltOn=k=>!!(S.halt&&S.halt[k]>0);
+function haltPlants(w,sz,why){ const Z=EV_SZ[sz||2], d=Math.round(90*Z.d); S.halt=S.halt||{}; const hit=[];
+  if(w.includes('w')&&S.blds.some(b=>b.k==='purify')){ S.halt.w=Math.max(S.halt.w||0,d); hit.push('🧪浄水場'); }
+  if(w.includes('s')&&S.blds.some(b=>b.k==='sewer')){ S.halt.s=Math.max(S.halt.s||0,d); hit.push('🫧下水処理場'); }
+  if(!hit.length) return '';
+  simulate(); const zb=S.blds.filter(b=>b.k in ZB), wt=zb.filter(b=>b.wt).length, sw=zb.filter(b=>b.sw).length;
+  S.halt.rep={wt,sw,n:zb.length};
+  return `${why}で${hit.join('と')}が約${Math.ceil(d/60)}分止まった！ ${w.includes('w')&&hit.includes('🧪浄水場')?`給水塔のおかげで水が使えるのは${wt}/${zb.length}けん。`:''}${w.includes('s')&&hit.includes('🫧下水処理場')?`浄化槽のおかげで下水を流せるのは${sw}/${zb.length}けん。`:''}`; }
+function haltTick(){ if(!S.halt) return; for(const k of ['w','s']) if(S.halt[k]>0){ S.halt[k]--; if(S.halt[k]<=0) toast(k==='w'?'🧪 浄水場がなおって、水がもどったよ':'🫧 下水処理場がなおったよ'); } }
+const chv=(k,v)=>{ const f=window.CHEAT_FIX; return f&&f[k]!=null?f[k]:v; };
 function riverZ(b){ for(const [dx,dz] of N4){ const x=b.x+dx,z=b.z+dz; if(inb(x,z)&&terr[idx(x,z)]===T_RIVER) return z; } return null; }
 function plantEff(b){
   let e=1, why='';
@@ -1068,9 +1100,33 @@ function plantEff(b){
   if(b.k==='wind'||b.k==='bigwind'){ if(!near(4,i=>terr[i]===T_SEA||terr[i]===T_MTN||terr[i]===T_BEACH)){ e=b.k==='bigwind'?.5:.6; why='平地で風が弱い。海辺や山のそばだと強い風がふくよ'; } }
   else if(b.k==='solar'){ if(near(2,i=>terr[i]===T_MTN)){ e*=.6; why='山のかげで日当たりが悪い'; } let tall=0; near(2,i=>{ const o=occ[i]>=0?bById.get(occ[i]):null; if(o&&(o.k in ZB)&&o.lv===3) tall++; return false; }); if(tall>=2){ e*=.8; why=(why?why+'。':'')+'高いビルのかげになっている'; } }
   else if(b.k==='coal'){ if(!adjT(b.x,b.z,t=>t===T_RIVER||t===T_SEA)){ e=.7; why='機械を冷やす水が近くにない。川や海のとなりが◎'; } }
-  else if(b.k==='purify'){ const pz=riverZ(b); if(pz!=null && S.blds.some(o=>o.k==='sewer'&&riverZ(o)!=null&&riverZ(o)<pz)){ e=.5; why='上流に下水処理場の出口があり、きれいな水がとれない。浄水場は下水処理場より上流（山の方）に'; } }
+  else if(b.k==='purify'){ const pz=riverZ(b); if(pz!=null && S.blds.some(o=>o.k==='sewer'&&riverZ(o)!=null&&riverZ(o)<pz)){ e=.5; why='上流に下水処理場の出口があり、きれいな水がとれない。水がとどく範囲が半分（20マス）になっているよ。浄水場は下水処理場より上流（山の方）に'; } }
   return {e,why};
 }
+const POLE_NB=[]; for(let dz=-2;dz<=2;dz++) for(let dx=-2;dx<=2;dx++) if(dx||dz) POLE_NB.push([dx,dz]);
+/* 電柱は2マスおきでOK：まわり1マスに電柱がなければ立てる */
+const poleNear1=(x,z)=>{ for(let dz=-1;dz<=1;dz++) for(let dx=-1;dx<=1;dx++){ const nx=x+dx,nz=z+dz; if(inb(nx,nz)&&pole[idx(nx,nz)]) return true; } return false; };
+/* 🤝 おまかせ（小学生モード）：道路を引くと、電柱と水道管も道路ぞいに自動で通る */
+const autoInfra=()=>assistLv()==='auto'&&S.phase==='town';
+function autoInfraTiles(tiles){ const rt=tiles.filter(t=>inb(t.x,t.z)&&road[idx(t.x,t.z)]&&road[idx(t.x,t.z)]!==3); rt.forEach(t=>pipe[idx(t.x,t.z)]=1); layPoles(rt); polesDirty=true; groundDirty=true; }
+function autoInfraAll(){ const rt=[]; for(let i=0;i<W*H;i++) if(road[i]&&road[i]!==3) rt.push({x:i%W,z:(i/W)|0}); autoInfraTiles(rt); }
+/* 村：電気がとどいていない建物から、いちばん近い電気の来た電柱（なければ発電所）まで電柱をのばす */
+function vilConnect(dry){ if(dry) return vilConnect1(true); let n=0; for(let k=0;k<4;k++){ const m=vilConnect1(false); n+=m; simulate(); if(!m) break; } return n; }
+function vilConnect1(dry){ const tiles=[]; const live=[]; for(let i=0;i<W*H;i++) if(poleP[i]) live.push(i);
+  const gens=S.blds.filter(b=>b.k==='V'&&VBM[b.vt]&&(VBM[b.vt].pw||0)>0);
+  const targets=live.length?live.map(i=>({x:i%W,z:(i/W)|0})):gens.map(b=>({x:b.x,z:b.z}));
+  if(!targets.length) return 0;
+  const need=S.blds.filter(b=>b.k==='V'&&(b.nopw||(VBM[b.vt]&&(VBM[b.vt].pw||0)>0&&!b.plink)));
+  for(const b of need){ let best=null,bd=1e9; for(const t of targets){ const d=Math.max(Math.abs(t.x-b.x),Math.abs(t.z-b.z)); if(d<bd){ bd=d; best=t; } } if(!best||bd<=2) continue;
+    /* 電気の来ている側から2マスずつ家に向かって立てる（どの電柱も前の電柱から2マス以内） */
+    let x=best.x, z=best.z; while(Math.max(Math.abs(b.x-x),Math.abs(b.z-z))>2){ x+=Math.sign(b.x-x)*Math.min(2,Math.abs(b.x-x)); z+=Math.sign(b.z-z)*Math.min(2,Math.abs(b.z-z)); if(!tiles.some(t=>t.x===x&&t.z===z)){ tiles.push({x,z}); targets.push({x,z}); } } }
+  const add=tiles.filter(t=>inb(t.x,t.z)&&!pole[idx(t.x,t.z)]);
+  if(dry) return add.length;
+  add.forEach(t=>pole[idx(t.x,t.z)]=1); polesDirty=true; groundDirty=true; return add.length; }
+function layPoles(tiles){ const out=[]; for(const t of tiles){ if(!inb(t.x,t.z)||poleNear1(t.x,t.z)) continue; pole[idx(t.x,t.z)]=1; out.push(t); } return out; }
+function poleNet(){ poleP.fill(0); const q=[];
+  for(const b of S.blds){ const sv=SVM[b.k], vg=b.k==='V'&&VBM[b.vt]&&(VBM[b.vt].pw||0)>0; if(!vg&&(!sv||!(sv.pow||b.k==='battery'))) continue; for(const [tx,tz] of fpTiles(b.k,b.x,b.z,b.rot||0)) for(let dz=-2;dz<=2;dz++) for(let dx=-2;dx<=2;dx++){ const x=tx+dx,z=tz+dz; if(inb(x,z)){ const i=idx(x,z); if(pole[i]&&!poleP[i]){ poleP[i]=1; q.push(i); } } } }
+  while(q.length){ const i=q.pop(), x=i%W, z=(i/W)|0; for(const [dx,dz] of POLE_NB){ const nx=x+dx,nz=z+dz; if(inb(nx,nz)){ const j=idx(nx,nz); if(pole[j]&&!poleP[j]){ poleP[j]=1; q.push(j); } } } } }
 function pipeNet(src,out){
   out.fill(0); const q=[];
   for(const b of S.blds) if(src.includes(b.k)) for(let dz=-1;dz<=1;dz++) for(let dx=-1;dx<=1;dx++){ const x=b.x+dx,z=b.z+dz; if(inb(x,z)){ const i=idx(x,z); if(pipe[i]&&!out[i]){ out[i]=1; q.push(i); } } }
@@ -1083,9 +1139,9 @@ const DEBUFF_INFO={
   noise:{name:'暴走族',emoji:'🏍',col:'rgba(229,72,77,.28)',puff:0x2B2B2B,dur:240,r:6},
   gang:{name:'犯罪者グループ',emoji:'🕶',col:'rgba(124,58,237,.30)',puff:0x7C3AED,dur:300,r:6},
   pest:{name:'虫の大量発生',emoji:'🐛',col:null,puff:0x5A7D1E,dur:300,r:0,ctr:'pestlab'},
-  drought:{name:'日照り',emoji:'☀️',dur:300,r:0,ctr:'pond',bad:'水道の水が半分しか出ない・農場も不作',ok:'雨がふって日照りがおわった'},
+  drought:{name:'日照り',emoji:'☀️',dur:300,r:0,ctr:'pond',bad:'水道の水が出にくくなり、農場も不作になった',ok:'雨がふって日照りがおわった'},
   epidemic:{name:'感染症の流行',emoji:'🦠',dur:300,r:0,ctr:'hokenjo',bad:'外出がへって、お店や工場のかせぎが下がった',ok:'感染症の流行がおさまった'},
-  blackout:{name:'大停電',emoji:'⚡',dur:180,r:0,ctr:'battery',bad:'かみなりで送電線がこわれて、電気が4割へった',ok:'送電線がなおって、電気がもどった'},
+  blackout:{name:'大停電',emoji:'⚡',dur:180,r:0,ctr:'battery',bad:'かみなりで送電線がこわれて、発電所から送れる電気がへった',ok:'送電線がなおって、電気がもどった'},
   smog:{name:'光化学スモッグ',emoji:'🌫',dur:240,r:0,ctr:'airwatch',bad:'空気がよごれて、町じゅうの住みごこちが下がった',ok:'風がふいて、スモッグが消えた'},
   redtide:{name:'赤潮',emoji:'🟥',dur:300,r:0,ctr:'seawatch',bad:'海にプランクトンがふえすぎて、魚がとれなくなった',ok:'赤潮が消えて、海がもとにもどった'},
   heatwave:{name:'熱波',emoji:'🥵',dur:240,r:0,ctr:'cool',bad:'とても暑くなり、エアコンで電気をたくさん使い、住民の住みごこちが下がった',ok:'暑さがやわらいだ'},
@@ -1093,7 +1149,15 @@ const DEBUFF_INFO={
 };
 const GLOBAL_EV=['drought','epidemic','blackout','smog','cyber','redtide','heatwave'];
 /* イベント中の倍率：対策施設があると、ひがいが小さくなる */
-const evK=(t,bad,soft)=>debuffOf(t)?(has(DEBUFF_INFO[t].ctr)?soft:bad):1;
+/* 事件・災害の規模：小・中・大で、つづく時間とひがいの大きさが変わる（温暖化が進むと大きいものが起きやすい） */
+const EV_SZ=[null,{n:'小規模',e:'🔸',d:.6,k:.5,r:4},{n:'中規模',e:'🔶',d:1,k:1,r:6},{n:'大規模',e:'🔴',d:1.6,k:1.5,r:9}];
+function rollSz(){ const f=window.CHEAT_FIX&&window.CHEAT_FIX.evSz; if(f) return f; const big=.15+.2*warmW(), r=Math.random(); return r<big?3:r<big+.35?2:1; }
+const szOf=t=>{ let m=0; for(const d of (S.debuffs||[])) if(d.type===t) m=Math.max(m,d.sz||2); return m; };
+const szK=(k,z)=>Math.max(.05,1-(1-k)*EV_SZ[z||2].k);
+const szTag=z=>`${EV_SZ[z].e}${EV_SZ[z].n}の`;
+/* イベント中の倍率：対策施設があると、ひがいが小さくなる。規模が大きいほどひがいも大きい */
+const evK=(t,bad,soft)=>{ const z=szOf(t); return z?szK(has(DEBUFF_INFO[t].ctr)?soft:bad,z):1; };
+const dbK=(d,k)=>d?szK(k,d.sz):1;
 const DISASTERS=['fire','quake','typhoon','tsunami','landslide'], EV_NAME={fire:'🔥 火事',quake:'🫨 地震',typhoon:'🌀 台風',tsunami:'🌊 津波',landslide:'🟫 土砂くずれ'};
 /* ================= 地球温暖化 =================
    火力発電所や工場がCO₂を出し、植林地・CO₂回収装置がすいこむ。たまったCO₂が多いほど温暖化が進み、
@@ -1108,12 +1172,12 @@ function warmTick(){
 const heatK=()=>(1+.15*warmW())*evK('heatwave',1.3,1.1);
 const debuffOf=t=>Array.isArray(S.debuffs)&&S.debuffs.some(d=>d.type===t);
 const pestFactor=()=>evK('pest',.5,.75)*evK('drought',.6,.9);
-function debuffAt(type,x,z){ const L=S.debuffs; if(!L||!L.length) return false; for(const d of L) if(d.type===type&&d.r&&(d.x-x)**2+(d.z-z)**2<=d.r*d.r+1) return true; return false; }
+function debuffAt(type,x,z){ const L=S.debuffs; if(!L||!L.length) return null; let best=null; for(const d of L) if(d.type===type&&d.r&&(d.x-x)**2+(d.z-z)**2<=d.r*d.r+1&&(!best||(d.sz||2)>(best.sz||2))) best=d; return best; }
 function debuffTick(){
   if(!Array.isArray(S.debuffs)) S.debuffs=[];
   for(const d of S.debuffs){ d.t--; if(d.t<=0){ toast(d.type==='pest'?'🐛 虫の大量発生がおさまった。農場がもとにもどったよ':DEBUFF_INFO[d.type].ok?`${DEBUFF_INFO[d.type].emoji} ${DEBUFF_INFO[d.type].ok}`:`${DEBUFF_INFO[d.type].emoji} ${DEBUFF_INFO[d.type].name}の騒ぎがおさまった`); groundDirty=true; if(d.type==='pest') S.blds.forEach(b=>{ if(b.k==='farm') b.dirty=true; }); } }
   S.debuffs=S.debuffs.filter(d=>d.t>0);
-  if(S.pendingEv){ S.pendingEv.t--; if(S.pendingEv.t<=0){ const t=S.pendingEv.type; S.pendingEv=null; runEvent(t); } return; }
+  if(S.pendingEv){ S.pendingEv.t--; if(S.pendingEv.t<=0){ const t=S.pendingEv.type, z=S.pendingEv.sz; S.pendingEv=null; runEvent(t,z); } return; }
   if(S.phase!=='town'||(S.taxTotal||0)<DEBUFF_MIN||S.debuffs.length||Math.random()>=DEBUFF_P*(1+warmW())) return;
   let pool=['noise','gang','pest',...GLOBAL_EV]; if(!EASY()) pool.push(...DISASTERS);
   if(!S.blds.some(b=>b.k==='farm')) pool=pool.filter(t=>t!=='pest');
@@ -1122,40 +1186,41 @@ function debuffTick(){
   /* 温暖化が進むと、台風・日照り・熱波・土砂くずれ（大雨）が起きやすくなる */
   const W=warmW(); if(W>.3) pool.push(...['typhoon','drought','heatwave','landslide'].filter(t=>pool.includes(t)).flatMap(t=>W>.6?[t,t]:[t]));
   const t=pool[Math.floor(Math.random()*pool.length)];
-  if(DISASTERS.includes(t)&&(has('bousai')||has('kishodai'))){ S.pendingEv={type:t,t:10}; sfx.alarm(); toastAlert(`${has('bousai')?'🆘 防災センター':'🌡 気象台'}より：まもなく${EV_NAME[t]}がおきそうです！ そなえよう`); return; }
+  if((t==='typhoon'||t==='landslide')&&!(has('bousai')||has('kishodai'))){ const z=rollSz(), sec=EASY()?90:45; S.pendingEv={type:t,t:sec,sz:z}; sfx.alarm(); toastAlert(`📺 天気予報：${szTag(z)}${t==='typhoon'?'台風':'大雨'}が近づいているよ（約${sec}秒後）。浄水場や下水処理場が止まるかも。給水塔や浄化槽でそなえよう`); return; }
+  if(DISASTERS.includes(t)&&(has('bousai')||has('kishodai'))){ const z=rollSz(); S.pendingEv={type:t,t:10,sz:z}; sfx.alarm(); toastAlert(`${has('bousai')?'🆘 防災センター':'🌡 気象台'}より：まもなく${szTag(z)}${EV_NAME[t]}がおきそうです！ そなえよう`); return; }
   runEvent(t);
 }
-function runEvent(t){
-  if(DISASTERS.includes(t)) runDisaster(t);
-  else if(t==='pest') spawnPest();
-  else if(GLOBAL_EV.includes(t)) spawnGlobal(t);
-  else spawnDebuff(t);
+function runEvent(t,sz){ sz=sz||rollSz();
+  if(DISASTERS.includes(t)) runDisaster(t,sz);
+  else if(t==='pest') spawnPest(sz);
+  else if(GLOBAL_EV.includes(t)) spawnGlobal(t,sz);
+  else spawnDebuff(t,sz);
 }
-function spawnGlobal(t){
-  const I=DEBUFF_INFO[t], c=has(I.ctr), ctr=SVM[I.ctr]; let dur=I.dur; if(c) dur=Math.round(dur*.5);
-  S.debuffs.push({type:t,x:0,z:0,r:0,t:dur}); sfx.alarm(); groundDirty=true; simulate();
-  toastAlert(`${I.emoji} ${I.name}！ ${I.bad}（約${Math.ceil(dur/60)}分）。`+(c?`でも${ctr.emoji}${ctr.name}のおかげで、ひがいは小さく早くおさまりそう`:`${ctr.emoji}${ctr.name}があれば、ひがいをへらせるよ`));
+function spawnGlobal(t,sz){ sz=sz||2;
+  const I=DEBUFF_INFO[t], c=has(I.ctr), ctr=SVM[I.ctr]; let dur=Math.round(I.dur*EV_SZ[sz].d); if(c) dur=Math.round(dur*.5);
+  S.debuffs.push({type:t,x:0,z:0,r:0,t:dur,sz}); sfx.alarm(); groundDirty=true; simulate();
+  toastAlert(`${I.emoji} ${szTag(sz)}${I.name}！ ${I.bad}（約${Math.ceil(dur/60)}分）。`+(c?`でも${ctr.emoji}${ctr.name}のおかげで、ひがいは小さく早くおさまりそう`:`${ctr.emoji}${ctr.name}があれば、ひがいをへらせるよ`));
 }
-function spawnPest(){
-  let dur=DEBUFF_INFO.pest.dur; if(has('pestlab')) dur=Math.round(dur*.5);
-  S.debuffs.push({type:'pest',x:0,z:0,r:0,t:dur}); S.blds.forEach(b=>{ if(b.k==='farm') b.dirty=true; }); sfx.alarm();
-  toastAlert(has('pestlab')?`🐛 虫が大量発生！ 農場のかせぎが下がった。でも害虫研究所の天敵のおかげで、ひがいは小さく早くおさまりそう（約${Math.ceil(dur/60)}分）`
-    :`🐛 虫が大量発生！ 農場のかせぎが半分に（約${Math.ceil(dur/60)}分）。害虫研究所があれば、ひがいをへらせるよ`);
+function spawnPest(sz){ sz=sz||2;
+  let dur=Math.round(DEBUFF_INFO.pest.dur*EV_SZ[sz].d); if(has('pestlab')) dur=Math.round(dur*.5);
+  S.debuffs.push({type:'pest',x:0,z:0,r:0,t:dur,sz}); S.blds.forEach(b=>{ if(b.k==='farm') b.dirty=true; }); sfx.alarm();
+  toastAlert(has('pestlab')?`🐛 ${szTag(sz)}虫の大量発生！ 農場のかせぎが下がった。でも害虫研究所の天敵のおかげで、ひがいは小さく早くおさまりそう（約${Math.ceil(dur/60)}分）`
+    :`🐛 ${szTag(sz)}虫の大量発生！ 農場のかせぎが${['','2割','半分','7割'][sz]}へった（約${Math.ceil(dur/60)}分）。害虫研究所があれば、ひがいをへらせるよ`);
 }
-function spawnDebuff(type){
-  if(type==='pest') return spawnPest();
-  if(GLOBAL_EV.includes(type)) return spawnGlobal(type);
-  if(DISASTERS.includes(type)) return runDisaster(type);
+function spawnDebuff(type,sz){ sz=sz||2;
+  if(type==='pest') return spawnPest(sz);
+  if(GLOBAL_EV.includes(type)) return spawnGlobal(type,sz);
+  if(DISASTERS.includes(type)) return runDisaster(type,sz);
   const zb=S.blds.filter(b=>(b.k in ZB)&&!b.ab); if(!zb.length) return;
   const c=zb[Math.floor(Math.random()*zb.length)]; type=type||(Math.random()<.5?'noise':'gang');
   const I=DEBUFF_INFO[type], i=idx(c.x,c.z);
-  let dur=I.dur;
+  let dur=Math.round(I.dur*EV_SZ[sz].d);
   if(type==='noise'&&cov.police[i]) dur=Math.round(dur*.5);
   if(type==='gang'){ if(cov.police[i]) dur=Math.round(dur*.6); if(has('court')) dur=Math.round(dur*.6); }
-  S.debuffs.push({type,x:c.x,z:c.z,r:I.r,t:dur}); groundDirty=true; sfx.alarm();
+  S.debuffs.push({type,x:c.x,z:c.z,r:EV_SZ[sz].r,t:dur,sz}); groundDirty=true; sfx.alarm(); const pct=Math.round((1-szK(.5,sz))*100);
   toastAlert(type==='noise'
-    ?`🏍 暴走族が出た！ 騒音でこのあたりの生産性が半分に（約${Math.ceil(dur/60)}分）。${cov.police[i]?'警察がいるので早くおさまりそう':'警察署が近くにあれば早くおさまるよ'}`
-    :`🕶 犯罪者グループが現れた！ 犯罪が横行して、このあたりの住民が半分ににげてしまった（約${Math.ceil(dur/60)}分）。${cov.police[i]||has('court')?'警察・裁判所のおかげで早めに解決しそう':'警察署や裁判所があれば早く解決できるよ'}`);
+    ?`🏍 ${szTag(sz)}暴走族が出た！ 騒音でまわり${EV_SZ[sz].r}マスの生産性が${pct}%へった（約${Math.ceil(dur/60)}分）。${cov.police[i]?'警察がいるので早くおさまりそう':'警察署が近くにあれば早くおさまるよ'}`
+    :`🕶 ${szTag(sz)}犯罪者グループが現れた！ 犯罪が横行して、まわり${EV_SZ[sz].r}マスの住民の${pct}%がにげてしまった（約${Math.ceil(dur/60)}分）。${cov.police[i]||has('court')?'警察・裁判所のおかげで早めに解決しそう':'警察署や裁判所があれば早く解決できるよ'}`);
   const tx=wx(c.x), tz=wz(c.z); tween(1,k=>{ view.tx+=(tx-view.tx)*k*.15; view.tz+=(tz-view.tz)*k*.15; });
 }
 function simulate(){
@@ -1163,36 +1228,51 @@ function simulate(){
   if(netDirty) computeNet();
   const J=!EASY();
   let pwS=0,wtS=0,swS=0,upkeep=0,quiz=1,ports=0,tourBase=0,court=false,agri=0,fish=0,co2=0;
-  Object.values(cov).forEach(a=>a.fill(0)); pollution.fill(0); traffic.fill(0); powCov.fill(0); watCov.fill(0); sewCov.fill(0);
+  Object.values(cov).forEach(a=>a.fill(0)); pollution.fill(0); traffic.fill(0); powCov.fill(0); watCov.fill(0); sewCov.fill(0); unlW.fill(0); unlS.fill(0); radW.fill(0); radS.fill(0);
   const area=(x,z,r,fn)=>{ for(let dz=-r;dz<=r;dz++) for(let dx=-r;dx<=r;dx++){ const nx=x+dx,nz=z+dz; if(inb(nx,nz)&&dx*dx+dz*dz<=r*r+1) fn(idx(nx,nz),Math.sqrt(dx*dx+dz*dz)/r); } };
+  poleNet();
   for(const b of S.blds){
     if(b.k in ZB){ const s=zst(b); if(s.pol && !b.ab){ const [r,k]=b.lv===3?[2,.2]:s.pol; area(b.x,b.z,r,(i,d)=>pollution[i]+=k*(1-d*.7)); } continue; }
     const sv=SVM[b.k]; if(!sv) continue;
     upkeep+=sv.up*uMul(); quiz+=sv.quiz||0;
     const pe=(sv.pow||sv.wat)?plantEff(b):{e:1,why:''}; b.eff=pe.e; b.why=pe.why;
-    if(sv.pow){ pwS+=sv.pow*b.eff*(b.k==='solar'||b.k==='sthermal'?daylight()*sunK():1)*(b.k==='wind'||b.k==='bigwind'||b.k==='owind'?windK():1); area(b.x,b.z,(sv.prad||5)+upR(),i=>powCov[i]=1); }
-    if(sv.wat){ wtS+=sv.wat*b.eff; area(b.x,b.z,(sv.wrad||3)+upR(),i=>watCov[i]=1); }
-    if(sv.sew){ swS+=sv.sew; area(b.x,b.z,(sv.srad||3)+upR(),i=>sewCov[i]=1); }
-    if(b.k==='school') markSchool(b.x,b.z,cov.school);
+    b.plink=(sv.pow||b.k==='battery')?poleLinked(b):undefined;
+    if(sv.pow&&b.plink){ pwS+=sv.pow*b.eff*(b.k==='solar'||b.k==='sthermal'?daylight()*sunK():1)*(b.k==='wind'||b.k==='bigwind'||b.k==='owind'?windK():1); }
+    if(sv.wat){ if(sv.unl) area(b.x,b.z,Math.round(sv.wrad*(b.eff<1?.5:1))+upR(),i=>{ radW[i]=1; }); else { wtS+=sv.wat*b.eff; area(b.x,b.z,(sv.wrad||3)+upR(),i=>watCov[i]=1); } }
+    if(sv.sew){ if(sv.unl) area(b.x,b.z,sv.srad+upR(),i=>{ radS[i]=1; }); else { swS+=sv.sew; area(b.x,b.z,(sv.srad||3)+upR(),i=>sewCov[i]=1); } }
+    if(AREA_COV.includes(b.k)) markSchool(b.x,b.z,cov[sv.cov[0]]);
     else if(sv.cov&&b.k!=='station') area(...fpCenter(b),sv.cov[1]+upR(),i=>cov[sv.cov[0]][i]=1);
     if(sv.pol) area(b.x,b.z,sv.pol[0],(i,d)=>pollution[i]+=sv.pol[1]*(1-d*.7));
     if(b.k==='levee') area(b.x,b.z,5+upR(),i=>cov.levee[i]=1);
-    if(b.k==='pool') area(b.x,b.z,4+upR(),i=>cov.cool[i]=1);
+    if(b.k==='pool') area(b.x,b.z,8+upR(),i=>cov.cool[i]=1);
     if(b.k==='port') ports++; if(sv.tour) tourBase+=sv.tour; if(sv.agri) agri+=sv.agri; if(sv.fish) fish+=sv.fish; if(sv.co2) co2+=sv.co2; if(b.k==='court') court=true;
   }
   for(const b of S.blds) if(b.k==='I'&&!b.ab) co2+=.08*(b.lv||1)*(cov.recycle[idx(b.x,b.z)]?.5:1);
   co2Net=co2;
   if(railDirty) computeRail();
   for(const b of S.blds) if(b.k==='station'&&railInfo.active.has(b.id)) area(...fpCenter(b),6+upR(),i=>cov.train[i]=1);
-  pwS=Math.round(pwS*evK('blackout',.6,.9)*upK('power')); wtS=Math.round(wtS*evK('drought',.5,.85)*upK('water'));
+  pwS=Math.round(pwS*evK('blackout',.6,.6)*upK('power')); wtS=Math.round(wtS*evK('drought',.5,.85)*upK('water'));
   pipeNet(WATER_SRC,pipeW); pipeNet(SEW_SRC,pipeS);
+  /* ⚡ 電気は電柱で送る：発電所から2マス以内の電柱につながり、電気が来ている電柱から2マス以内の建物に電気がとどく */
+  for(let i=0;i<W*H;i++) if(poleP[i]){ const x=i%W, z=(i/W)|0; for(let dz=-2;dz<=2;dz++) for(let dx=-2;dx<=2;dx++){ const nx=x+dx,nz=z+dz; if(inb(nx,nz)) powCov[idx(nx,nz)]=1; } }
+  /* 浄水場・下水処理場：半径40マスの中で、その施設につながった水道管から2マスまでの建物だけ、量の上限なしで使える */
+  pipeNet(chv('haltW',0)||haltOn('w')?[]:['purify'],pipeUW); pipeNet(chv('haltS',0)||haltOn('s')?[]:['sewer'],pipeUS);
+  for(let i=0;i<W*H;i++) if(pipeUW[i]||pipeUS[i]){ const x=i%W, z=(i/W)|0; for(let dz=-2;dz<=2;dz++) for(let dx=-2;dx<=2;dx++){ const nx=x+dx,nz=z+dz; if(!inb(nx,nz)) continue; const j=idx(nx,nz);
+    if(pipeUW[i]&&radW[j]){ unlW[j]=1; watCov[j]=1; } if(pipeUS[i]&&radS[j]){ unlS[j]=1; sewCov[j]=1; } } }
   for(let i=0;i<W*H;i++) if(pipeW[i]||pipeS[i]){ const x=i%W, z=(i/W)|0; for(let dz=-2;dz<=2;dz++) for(let dx=-2;dx<=2;dx++){ const nx=x+dx,nz=z+dz; if(inb(nx,nz)){ const j=idx(nx,nz); if(pipeW[i]) watCov[j]=1; if(pipeS[i]) sewCov[j]=1; } } }
-  { const smog=debuffOf('smog')?(has('airwatch')?.1:.35):0; for(let i=0;i<W*H;i++){ if(cov.park[i]) pollution[i]=Math.max(0,pollution[i]-.3); pollution[i]=Math.min(1,pollution[i]+smog); } }
+  { const smog=debuffOf('smog')?(has('airwatch')?.1:.35)*EV_SZ[szOf('smog')].k:0; for(let i=0;i<W*H;i++){ if(cov.park[i]) pollution[i]=Math.max(0,pollution[i]-.3); pollution[i]=Math.min(1,pollution[i]+smog); } }
+  /* 🔋 蓄電所：電気があまっているときにため、足りないとき（夜・停電）に出す */
+  let pwNeed=0; for(const b of S.blds){ if(!(b.k in ZB)) continue; const i=idx(b.x,b.z); if(powCov[i]) pwNeed+=zst(b).pw*(1-.5*(1-daylight()))*heatK()*(cov.cool[i]&&debuffOf('heatwave')?.85:1); }
+  const nBatt=S.blds.filter(b=>b.k==='battery'&&b.plink).length, battCap=nBatt*BATT_CAP, battRate=nBatt*BATT_RATE;
+  if((S.batt||0)>battCap) S.batt=battCap;
+  const battOut=Math.min(S.batt||0,Math.max(0,pwNeed-pwS),battRate), battIn=Math.min(Math.max(0,pwS-pwNeed),battRate,Math.max(0,battCap-(S.batt||0)));
+  const pwGen=pwS; pwS+=battOut;
   let pwU=0,wtU=0,swU=0,pop=0,cj=0,ij=0,wtAll=0,wtBad=0;
   for(const b of S.blds){ if(!(b.k in ZB)) continue; const s=zst(b), i=idx(b.x,b.z);
     if(powCov[i]){ pwU+=s.pw*(1-.5*(1-daylight()))*heatK()*(cov.cool[i]&&debuffOf('heatwave')?.85:1); b.pw=pwU<=pwS+1e-6; } else b.pw=false;
-    if(watCov[i]){ wtU+=s.wt; b.wt=wtU<=wtS; } else b.wt=false;
-    if(sewCov[i]){ swU+=s.wt; b.sw=swU<=swS; } else b.sw=false;
+    /* 浄水場・下水処理場の半径40マスの中は、量の上限なし */
+    if(unlW[i]) b.wt=true; else if(watCov[i]){ wtU+=s.wt; b.wt=wtU<=wtS; } else b.wt=false;
+    if(unlS[i]) b.sw=true; else if(sewCov[i]){ swU+=s.wt; b.sw=swU<=swS; } else b.sw=false;
     wtAll+=s.wt; if(!b.sw) wtBad+=s.wt;
     if(!b.ab&&!b.flood){ pop+=(s.pop||0)*(debuffAt('gang',b.x,b.z)?.5:1); if(b.k==='C') cj+=s.jobs; if(b.k==='I') ij+=s.jobs; }
     const load=((s.pop||0)+(s.jobs||0))/36;
@@ -1221,9 +1301,9 @@ function simulate(){
     /* 人口がへって上限をこえたときは、上限の分だけかせぐ */
     const used=S.blds.reduce((a,b)=>a+(b.k==='plot'?1:b.k==='garage'?9:0),0), cap=Math.floor(pop/PARK_PER);
     if(used>cap){ const f=used?cap/used:0; parkInc*=f; parkV.forEach((v,k)=>parkV.set(k,v*f)); } }
-  const dirty=J&&wtAll?wtBad/wtAll:0;
+  const dirty=chv('dirty',J&&wtAll?wtBad/wtAll:0);
   let unpol=0,popc=0; for(const b of S.blds){ if(b.k==='R'||b.k==='C'){ const s=zst(b), w=(s.pop||0)+(s.jobs||0); popc+=w; if(!cov.police[idx(b.x,b.z)]) unpol+=w; } }
-  const crime=J?Math.min(.9,(.08+.6*(popc?unpol/popc:0))*(court?.55:1)*(popc>60?1:.5)+(1-daylight())*(.06+.3*(popc?unpol/popc:0))*(court?.6:1)):0;
+  const crime=chv('crime',J?Math.min(.9,(.08+.6*(popc?unpol/popc:0))*(court?.55:1)*(popc>60?1:.5)+(1-daylight())*(.06+.3*(popc?unpol/popc:0))*(court?.6:1)):0);
   const near=b=>{ let m=0; for(const [dx,dz] of N4){ const nx=b.x+dx,nz=b.z+dz; if(inb(nx,nz)&&road[idx(nx,nz)]) m=Math.max(m,traffic[idx(nx,nz)]); } return m; };
   const sc=EASY()?.5:ADULT()?1:.8;
   let hs=0,hn=0,income=0,trSum=0,trN=0,uh=0;
@@ -1247,14 +1327,14 @@ function simulate(){
             : b.k==='C' ? (b.lv===1&&b.h>=65) || (b.lv===2&&b.h>=82&&isOpen('hiC'))
             : (b.lv===1&&b.h>=60) || (b.lv===2&&b.h>=75&&isOpen('hiI'));
     if(up && b.age>15 && Math.random()<(EASY()?.09:ADULT()?.06:.075)){ b.lv++; b.age=0; b.dirty=true; }
-    b.inc=s.tax*(.4+.6*b.h/100)*(b.k==='R'?1:.7+.6*daylight())*(debuffAt('noise',b.x,b.z)?.5:1)*(b.k==='R'&&debuffAt('gang',b.x,b.z)?.5:1)*(b.k==='R'?1:evK('epidemic',.6,.9))*(b.k==='C'?evK('cyber',.5,.9):1)*eduMul(b)*(b.k==='R'?upX('xR'):upK('prod')*upX(b.k==='C'?'xC':'xI'))*focusMul(b.k)*(b.k==='I'?tradeKeep('ind'):1); income+=b.inc; hs+=b.h; hn++;
+    b.inc=s.tax*(.4+.6*b.h/100)*(b.k==='R'?1:.7+.6*daylight())*dbK(debuffAt('noise',b.x,b.z),.5)*(b.k==='R'?dbK(debuffAt('gang',b.x,b.z),.5):1)*(b.k==='R'?1:evK('epidemic',.6,.9))*(b.k==='C'?evK('cyber',.5,.9):1)*eduMul(b)*(b.k==='R'?upX('xR'):upK('prod')*upX(b.k==='C'?'xC':'xI'))*focusMul(b.k)*(b.k==='I'?tradeKeep('ind'):1); income+=b.inc; hs+=b.h; hn++;
   }
   const happy=hn?Math.round(hs/hn):0;
   let riders=0; for(const b of S.blds) if((b.k in ZB)&&!b.ab&&cov.train[idx(b.x,b.z)]){ const zs=zst(b); riders+=((zs.pop||0)+(zs.jobs||0))*.35; }
   const trainCap=railInfo.active.size*60, trainLoad=trainCap?riders/trainCap:0;
   const tour=(tourBase*(.3+.7*happy/100)+ports*ij/40)*upX('xTour')*focusMul('tour');
   /* 住民の不満度と生産性：不満度が30%をこえると、1%ふえるごとに生産性が1%下がる */
-  const unrest=Math.min(100,(trN?Math.round(100-uh/trN):0)+Math.round(hwyPen)), prod=Math.max(0,100-Math.max(0,unrest-30)), jamPct=trN?Math.round(trSum/trN*100):0;
+  const unrest=chv('unrest',Math.min(100,(trN?Math.round(100-uh/trN):0)+Math.round(hwyPen))), prod=Math.max(0,100-Math.max(0,unrest-30)), jamPct=chv('jam',trN?Math.round(trSum/trN*100):0);
   const agriInc=agri*(.6+.8*daylight())*pestFactor()*upK('prod')*upX('xAgri')*focusMul('agri')*tradeKeep('agri'); income+=agriInc;
   /* 漁業：朝夕の漁でかせぐ。下水をそのまま流すと海がよごれて魚がへる */
   const fishInc=fish*(1-.6*dirty)*evK('redtide',.3,.7)*upK('prod')*upX('xFish')*focusMul('fish')*tradeKeep('fish'); income+=fishInc;
@@ -1271,7 +1351,7 @@ function simulate(){
   const dR=Math.max(0,Math.min(100,40+(jobs-workers)*2));
   const dC=Math.max(0,Math.min(100,12+(pop*.3-cj)*3));
   const dI=Math.max(0,Math.min(100,20+(workers-jobs)*1.5+(cj*.5-ij*.4)*2+ports*15));
-  stat={hwN,hw1,hwyInc,parkInc,hwyPen,co2Net:Math.round(co2*10)/10,trainLoad,trainCap,riders:Math.round(riders),trainSt:railInfo.active.size,fishInc,agriInc,pop,jobs,cj,ij,pwS,pwU:Math.round(pwU),wtS,wtU,swS,swU,income,upkeep,happy,dR,dC,dI,quiz,crime,dirty,tour,unrest,prod,jamPct};
+  stat={battOut,battIn,battCap,nBatt,pwGen:Math.round(pwGen),hwN,hw1,hwyInc,parkInc,hwyPen,co2Net:Math.round(co2*10)/10,trainLoad,trainCap,riders:Math.round(riders),trainSt:railInfo.active.size,fishInc,agriInc,pop,jobs,cj,ij,pwS,pwU:Math.round(pwU),wtS,wtU,swS,swU,income,upkeep,happy,dR,dC,dI,quiz,crime,dirty,tour,unrest,prod,jamPct};
   growth();
 }
 function growth(){
@@ -1351,14 +1431,16 @@ function drawGround(){
     if(delayLv()>=2&&!vil){ g2.fillStyle='rgba(229,72,77,.25)'; g2.fillRect(px,py,TS,TS); } }
   if(!vil && Array.isArray(S.debuffs)) for(const d of S.debuffs){ if(!d.r) continue; g2.fillStyle=DEBUFF_INFO[d.type].col;
     for(let dz=-d.r;dz<=d.r;dz++) for(let dx=-d.r;dx<=d.r;dx++){ const x=d.x+dx, z=d.z+dz; if(inb(x,z)&&dx*dx+dz*dz<=d.r*d.r+1) g2.fillRect(x*TS,z*TS,TS,TS); } }
-  if(!vil && (overlay==='water'||overlay==='power'||tool==='pipe')){
-    const wv=overlay==='water'||tool==='pipe';
+  if(vil || overlay==='water'||overlay==='power'||tool==='pipe'||tool==='pole'){
+    const wv=!vil&&(overlay==='water'||tool==='pipe');
     for(let z=0;z<H;z++) for(let x=0;x<W;x++){ const i=idx(x,z), px=x*TS, py=z*TS;
       if(wv){ if(watCov[i]){ g2.fillStyle='rgba(58,134,255,.22)'; g2.fillRect(px,py,TS,TS); } if(sewCov[i]){ g2.fillStyle='rgba(76,176,79,.55)'; g2.fillRect(px+TS-5,py+TS-5,3,3); }
-        if(pipe[i]){ g2.fillStyle=pipeW[i]&&pipeS[i]?'#1FA89A':pipeW[i]?'#1E5EFF':pipeS[i]?'#2E8B57':'#8A8F99'; const n=N4.map(([dx,dz])=>inb(x+dx,z+dz)&&pipe[idx(x+dx,z+dz)]);
+        if(pipe[i]){ const pw=pipeW[i]||pipeUW[i], ps=pipeS[i]||pipeUS[i]; g2.fillStyle=pw&&ps?'#1FA89A':pw?'#1E5EFF':ps?'#2E8B57':'#8A8F99'; const n=N4.map(([dx,dz])=>inb(x+dx,z+dz)&&pipe[idx(x+dx,z+dz)]);
           g2.fillRect(px+TS/2-2,py+TS/2-2,4,4); if(n[0]) g2.fillRect(px+TS/2,py+TS/2-2,TS/2,4); if(n[1]) g2.fillRect(px,py+TS/2-2,TS/2,4); if(n[2]) g2.fillRect(px+TS/2-2,py+TS/2,4,TS/2); if(n[3]) g2.fillRect(px+TS/2-2,py,4,TS/2); }
         if(occ[i]>=0){ const b=bById.get(occ[i]); if(b&&(b.k in ZB)&&(!b.wt||!b.sw)){ g2.fillStyle='#E5484D'; g2.fillRect(px+3,py+3,4,4); } } }
-      else { if(powCov[i]){ g2.fillStyle='rgba(255,201,60,.3)'; g2.fillRect(px,py,TS,TS); } if(occ[i]>=0){ const b=bById.get(occ[i]); if(b&&(b.k in ZB)&&!b.pw){ g2.fillStyle='#E5484D'; g2.fillRect(px+3,py+3,4,4); } } }
+      else { if(!vil&&powCov[i]){ g2.fillStyle='rgba(255,201,60,.3)'; g2.fillRect(px,py,TS,TS); }
+        if(vil&&occ[i]>=0){ const b=bById.get(occ[i]); if(b&&(b.nopw||b.plink===false)){ g2.fillStyle='#E5484D'; g2.fillRect(px+3,py+3,5,5); } }
+        if(pole[i]){ const c=poleP[i]?'#F5B700':'#8A8F99'; g2.fillStyle=c; g2.strokeStyle=c; g2.lineWidth=2; for(const [dx,dz] of POLE_NB){ if(dz<0||(dz===0&&dx<0)) continue; const nx=x+dx,nz=z+dz; if(inb(nx,nz)&&pole[idx(nx,nz)]){ g2.beginPath(); g2.moveTo(px+TS/2,py+TS/2); g2.lineTo(px+TS/2+dx*TS,py+TS/2+dz*TS); g2.stroke(); } } g2.fillRect(px+TS/2-3,py+TS/2-3,6,6); } if(occ[i]>=0){ const b=bById.get(occ[i]); if(b&&(b.k in ZB)&&!b.pw){ g2.fillStyle='#E5484D'; g2.fillRect(px+3,py+3,4,4); } } }
     }
   }
   if(vil){ g2.fillStyle='rgba(20,30,20,.4)'; for(let z=0;z<H;z++) for(let x=0;x<W;x++) if(!inVillage(x,z)) g2.fillRect(x*TS,z*TS,TS,TS);
@@ -1463,7 +1545,7 @@ function zoneMesh(b){
 function svcMesh(b){
   const g=new THREE.Group(), anim=[];
   switch(b.k){
-    case 'wind': case 'bigwind': { const s=b.k==='bigwind'?1.5:1; g.add(box(.08*s,1.5*s,.08*s,0xF2F2F2)); const hub=new THREE.Group(); hub.position.set(0,1.5*s,.08); for(let i=0;i<3;i++){ const p=new THREE.Group(); p.rotation.z=i*2.094; p.add(box(.07*s,.6*s,.02,0xffffff)); hub.add(p); } g.add(hub); anim.push(dt=>hub.rotation.z+=dt*2.5); break; }
+    case 'wind': case 'bigwind': { const s=b.k==='bigwind'?2.6:1; if(b.k==='bigwind'){ g.add(box(1.9,.04,1.9,0x9BD77A)); g.add(box(.7,.08,.7,0xBFC6CE)); g.add(box(.35,.3,.25,0xE8EEF5,.55,0,.55)); } g.add(box(.08*s,1.5*s,.08*s,0xF2F2F2)); const hub=new THREE.Group(); hub.position.set(0,1.5*s,.08); for(let i=0;i<3;i++){ const p=new THREE.Group(); p.rotation.z=i*2.094; p.add(box(.07*s,.6*s,.02,0xffffff)); hub.add(p); } g.add(hub); anim.push(dt=>hub.rotation.z+=dt*2.5); break; }
     case 'tank': g.add(box(.08,.6,.08,0x9AA0A8,-.18,0,-.18)); g.add(box(.08,.6,.08,0x9AA0A8,.18,0,.18)); g.add(cyl(.32,.45,0x4E9FD6,0,.6)); break;
     case 'farm': g.add(box(.92,.04,.92,0x8B5A3C)); for(let i=0;i<4;i++) g.add(box(.12,.16,.78,0xC9E265,-.3+i*.2,.04)); if(debuffOf('pest')) for(let i=0;i<4;i++) g.add(box(.06,.06,.06,0x3F6B1A,-.3+i*.2,.22,(i%2?.2:-.2))); break;
     case 'pestlab': g.add(box(.82,.42,.62,0xDDEFE6)); { const d=new THREE.Mesh(new THREE.SphereGeometry(.22,12,8,0,Math.PI*2,0,Math.PI/2),M(0xE5484D)); d.position.set(.18,.42,.1); g.add(d); g.add(box(.04,.05,.04,0x1F2D3A,.12,.56,.16)); g.add(box(.04,.05,.04,0x1F2D3A,.24,.56,.02)); } g.add(box(.36,.28,.04,0x9FD8B8,-.18,.06,.32)); break;
@@ -1472,7 +1554,7 @@ function svcMesh(b){
     case 'tsunami': for(const [x,z] of [[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]]) g.add(box(.08,1.6,.08,0x8A99A8,x,0,z)); g.add(box(.8,.08,.8,0xE5484D,0,1.2)); g.add(box(.8,.08,.8,0xF4F7FA,0,1.6)); g.add(box(.1,.06,.7,0xFFC93C,.36,.4,0)); break;
     case 'sabo': for(let k=0;k<3;k++) g.add(box(.9-.15*k,.22,.5-.1*k,0xB8B2A6,0,k*.22,0)); g.add(box(.12,.1,.52,0x5AA0D8,0,.66,0)); break;
     case 'cool': g.add(box(.82,.42,.72,0xEAF6FB)); g.add(box(.9,.08,.8,0x5BC0EB,0,.42)); g.add(box(.3,.3,.04,0x9ED8F0,0,.05,.37)); break;
-    case 'forest': for(const [x,z,s2] of [[-.25,-.22,1],[.25,-.25,.85],[0,.05,1.1],[-.28,.3,.9],[.3,.28,1]]){ const c=new THREE.Mesh(new THREE.ConeGeometry(.16*s2,.6*s2,6),M(0x2E8B57)); c.position.set(x,.3*s2+.06,z); g.add(c); g.add(box(.05,.08,.05,0x7A5230,x,0,z)); } break;
+    case 'forest': { g.add(box(1.94,.03,1.94,0x6FAE5B)); for(let k=0;k<14;k++){ const x=(hash(b.x,b.z,k*3+1)-.5)*1.6, z=(hash(b.x,b.z,k*3+2)-.5)*1.6, s2=.8+hash(b.x,b.z,k*3+3)*.5; const c=new THREE.Mesh(new THREE.ConeGeometry(.2*s2,.75*s2,6),M(k%3?0x2E8B57:0x3C9D5D)); c.position.set(x,.375*s2+.1,z); g.add(c); g.add(box(.06,.1,.06,0x7A5230,x,.03,z)); } break; }
     case 'recycle': g.add(box(.86,.5,.7,0xDDEFE6)); g.add(box(.86,.06,.7,0x2FB37A,0,.5)); for(let k=0;k<3;k++) g.add(box(.16,.2,.16,[0x3A86FF,0xFFC93C,0x2FB37A][k],-.25+k*.25,0,.42)); break;
     case 'geo': g.add(box(.8,.4,.7,0xC9CED8)); g.add(box(.18,.7,.18,0xE8E1D5,.25,0,.15)); g.add(box(.18,.55,.18,0xE8E1D5,-.05,0,.2)); b.smoke=[.25,.75,.15]; break;
     case 'owind': { g.add(box(.3,.12,.3,0xF5B700,0,-.05)); g.add(box(.1,2.2,.1,0xF2F2F2,0,.05)); const hub=new THREE.Group(); hub.position.set(0,2.25,.08); for(let i=0;i<3;i++){ const p=new THREE.Group(); p.rotation.z=i*2.094; p.add(box(.08,.9,.02,0xffffff)); hub.add(p); } g.add(hub); anim.push(dt=>hub.rotation.z+=dt*3); break; }
@@ -1485,9 +1567,13 @@ function svcMesh(b){
     case 'cyber': g.add(box(.8,.62,.7,0x2B3A55)); for(let i=0;i<3;i++) g.add(box(.6,.04,.02,0x34D3F0,0,.15+i*.16,.36)); break;
     case 'park': g.add(box(.9,.03,.9,0x5DBB53)); for(const [x,z] of [[-.25,-.2],[.22,.18],[-.1,.28]]){ const t=new THREE.Mesh(treeGeo,M(0x2E8B57)); t.position.set(x,.03,z); t.scale.setScalar(.7); g.add(t); } g.add(box(.3,.06,.1,0x9C6B3C,.22,.03,-.25)); break;
     case 'fire': g.add(box(.82,.5,.7,0xE5484D)); g.add(box(.5,.3,.04,0x2B3A4A,0,0,.36)); g.add(box(.16,.75,.16,0xE5484D,-.3,0,-.25)); break;
-    case 'clinic': g.add(box(.8,.55,.7,0xF4F7FA)); g.add(box(.3,.1,.04,0xE5484D,0,.3,.36)); g.add(box(.1,.3,.04,0xE5484D,0,.2,.36)); break;
+    case 'clinic': { g.add(box(2.9,.03,1.9,0xBFC6CE)); g.add(box(1.8,1.5,1.1,0xF4F7FA,-.45,0,-.3)); for(let k=0;k<3;k++) g.add(box(1.82,.1,1.12,0x9FC7E8,-.45,.35+k*.4,-.3));
+      g.add(box(.5,.14,.04,0xE5484D,-.45,1.05,.27)); g.add(box(.14,.5,.04,0xE5484D,-.45,.87,.27)); g.add(box(.9,.8,.9,0xE8EEF5,.9,0,-.4)); g.add(box(.94,.06,.94,0x8E959E,.9,.8,-.4));
+      g.add(box(.7,.02,.7,0x5A6068,.9,.86,-.4)); g.add(box(.4,.012,.08,0xF4F7FA,.9,.88,-.4)); g.add(box(.08,.012,.4,0xF4F7FA,.75,.88,-.4)); g.add(box(.08,.012,.4,0xF4F7FA,1.05,.88,-.4));
+      g.add(box(.6,.3,.3,0xF4F7FA,.6,.03,.6)); g.add(box(.6,.06,.31,0xE5484D,.6,.15,.6)); g.add(box(.5,.04,.4,0xE5484D,-.45,.5,.45)); break; }
     case 'police': g.add(box(.8,.5,.7,0x3A6FB7)); g.add(box(.82,.08,.72,0xF4F7FA,0,.5)); break;
-    case 'school': g.add(box(.86,.48,.6,0xF2D98A)); g.add(box(.2,.85,.2,0xF2D98A,0,0,-.1)); g.add(box(.12,.12,.02,0xffffff,0,.65,.01)); break;
+    case 'school': { g.add(box(2.9,.03,1.9,0xD9B98A)); g.add(box(2.7,.9,.8,0xF2D98A,0,0,-.5)); for(let k=-1;k<=1;k++) g.add(box(.7,.12,.82,0x9FC7E8,k*.9,.55,-.5)); g.add(box(.5,1.4,.5,0xF2D98A,0,0,-.55)); g.add(box(.22,.22,.02,0xffffff,0,1.12,-.29));
+      g.add(box(2.2,.015,.9,0xC9A272,0,.03,.45)); g.add(box(.04,1.1,.04,0xCCCCCC,1.25,0,.7)); g.add(box(.3,.18,.02,0xE5484D,1.4,.9,.7)); for(const k of [-1,1]) g.add(box(.05,.35,.05,0xffffff,k*.95,.03,.45)); break; }
     case 'solar': for(const z of [-.2,.2]){ const p=box(.8,.03,.32,0x1F3A7A,0,.22,z); p.rotation.x=-.5; g.add(p); } break;
     case 'purify': for(const [x,z] of [[-.2,-.2],[.2,.2]]){ g.add(cyl(.22,.14,0xB8BCC8,x,0,z)); g.add(cyl(.18,.15,0x4E9FD6,x,0,z)); } g.add(box(.3,.3,.3,0xF4F7FA,.22,0,-.22)); break;
     case 'sewer': for(const [x,z] of [[-.2,.2],[.2,-.2]]){ g.add(cyl(.22,.14,0xB8BCC8,x,0,z)); g.add(cyl(.18,.15,0x7FA36A,x,0,z)); } g.add(box(.3,.3,.3,0xDDE3E8,-.22,0,-.22)); break;
@@ -1500,12 +1586,13 @@ function svcMesh(b){
       g.add(box(3.6,.06,1.3,0x1FA89A,0,.72,0)); g.add(box(1.2,.7,.9,0xF4F7FA,0,.12,0)); g.add(box(1.25,.08,.95,0x1FA89A,0,.82,0)); g.add(box(.6,.26,.04,0x2B3A55,0,.9,.48)); break;
     case 'metro': g.add(box(.7,.14,.7,0xC9CED8)); g.add(box(.4,.35,.06,0x1FA89A,0,.14,.2)); g.add(box(.4,.06,.4,0x1FA89A,0,.49,0)); break;
     case 'dam': g.add(box(.9,.6,.25,0xC9CED8)); g.add(box(.2,.2,.2,0x8A8F99,.3,.6,0)); break;
-    case 'port': { g.add(box(2.9,.08,2.9,0x8E959E));
-      for(const [cx,cz] of [[-.8,.9],[.4,.9]]){ g.add(box(.1,1.6,.1,0xE5484D,cx,.08,cz)); g.add(box(.9,.08,.08,0xE5484D,cx+.3,1.6,cz)); }
-      const C=[0x3A86FF,0xFFC93C,0xE5484D,0x2FB37A,0xF4F7FA]; for(let r=0;r<3;r++) for(let c=0;c<4;c++) for(let h=0;h<1+((r+c)%3);h++) g.add(box(.42,.2,.22,C[(r*4+c+h)%5],-1.1+c*.48,.08+h*.2,-1.1+r*.3));
-      g.add(box(.7,.5,.6,0xF4F7FA,.9,.08,-.9)); g.add(box(.7,.06,.6,0x2F7DC1,.9,.58,-.9));
-      const ship=new THREE.Group(); ship.add(box(1.5,.22,.42,0x1F2D3A,0,0,0)); ship.add(box(.4,.3,.34,0xF4F7FA,-.45,.22,0)); for(let k=0;k<3;k++) ship.add(box(.24,.16,.3,C[k],.05+k*.27,.22,0)); ship.position.set(.1,.02,1.25); g.add(ship);
-      break; }
+    case 'port': { g.add(box(15.9,.1,7.9,0x8E959E)); g.add(box(15.9,.14,.5,0x5A6068,0,0,3.7));
+      for(let k=-7;k<=7;k+=2) g.add(box(.25,.3,.25,0xFFC93C,k,.1,3.75));
+      for(const cx of [-5.5,-1.5,2.5,6]){ for(const lx of [-.45,.45]) for(const lz of [2.4,3.4]) g.add(box(.14,2.4,.14,0xE5484D,cx+lx,.1,lz)); g.add(box(1.1,.25,1.2,0xE5484D,cx,2.5,2.9)); g.add(box(.3,.2,4.6,0xE5484D,cx,2.75,3.4)); g.add(box(.5,.4,.5,0xFFC93C,cx,2.95,2.2)); }
+      const C=[0x3A86FF,0xFFC93C,0xE5484D,0x2FB37A,0xF4F7FA,0x1FA89A]; for(let r=0;r<5;r++) for(let c=0;c<10;c++){ const hh=1+((r*3+c)%3); for(let h=0;h<hh;h++) g.add(box(1,.32,.42,C[(r*5+c+h)%6],-6.8+c*1.15,.1+h*.32,-.6+r*.55)); }
+      g.add(box(4.5,1.3,2.2,0xE8EEF5,-4.8,.1,-2.7)); g.add(box(4.6,.15,2.3,0x6FB7E6,-4.8,1.4,-2.7)); g.add(box(4.5,1.1,2.2,0xD9DEE6,.4,.1,-2.7)); g.add(box(4.6,.15,2.3,0x2F7DC1,.4,1.2,-2.7));
+      g.add(box(1.8,2.2,1.8,0xF4F7FA,5.6,.1,-2.6)); g.add(box(1.85,.3,1.85,0x2F7DC1,5.6,2.3,-2.6));
+      g.add(box(10,.9,2.2,0x1F2D3A,.5,-.3,5.3)); g.add(box(10,.12,2.2,0xE5484D,.5,-.35,5.3)); g.add(box(2,1.4,1.8,0xF4F7FA,-3.4,.6,5.3)); for(let c=0;c<6;c++) g.add(box(1,.4,1.6,C[c%6],-1.4+c*1.1,.6,5.3)); break; }
     case 'plot': { g.add(box(1,.03,1,0x4A4F57)); for(const k of [-.33,0,.33]) g.add(box(.03,.012,.36,0xF2F2F2,k,.03,-.24)); const C=[0xE5484D,0x3A86FF,0xFFC93C,0xF4F7FA,0x2FB37A];
       for(let k=0;k<2;k++) if(hash(b.x,b.z,k+20)<.7) g.add(box(.22,.12,.36,C[Math.floor(hash(b.x,b.z,k+30)*5)],-.17+k*.33,.03,-.22)); break; }
     case 'garage': { g.add(box(2.9,1.75,2.9,0xC9CED8)); for(let k=1;k<=3;k++) g.add(box(2.94,.1,2.94,0x8E959E,0,k*.55-.05)); for(let k=0;k<3;k++) g.add(box(2.96,.16,.6,0x5A6068,0,.18+k*.55,.9));
@@ -1559,9 +1646,7 @@ function placeMesh(b,pop){
   let g=b.k==='V'?villageMesh(b):(b.k in ZB)?zoneMesh(b):svcMesh(b);
   if(b.k==='fire'||b.k==='police'){ const w=new THREE.Group(); g.scale.set(1.9,1,1); w.add(g); w.userData=g.userData; g=w; }
   { const [w,h]=fpDim(b.k,b.rot); g.position.set(wx(b.x)+(w-1)/2,0,wz(b.z)+(h-1)/2); if(b.rot) g.rotation.y=Math.PI/2; }
-  if(b.k==='port'){ const n=fpOf('port'), sea=(x,z)=>inb(x,z)&&terr[idx(x,z)]===T_SEA, cnt=f=>{ let c=0; for(let k=0;k<n;k++) if(f(k)) c++; return c; };
-    const side=[[cnt(k=>sea(b.x+k,b.z+n)),0],[cnt(k=>sea(b.x+n,b.z+k)),Math.PI/2],[cnt(k=>sea(b.x+k,b.z-1)),Math.PI],[cnt(k=>sea(b.x-1,b.z+k)),-Math.PI/2]].sort((p,q)=>q[0]-p[0])[0];
-    g.rotation.y=side[1]; }
+  if(b.k==='port'){ const f=b.face||1; g.rotation.y=b.rot?(f>0?Math.PI/2:-Math.PI/2):(f>0?0:Math.PI); }
   if((b.k in ZB)||b.k==='V'){ const f=[[0,1],[0,-1],[1,0],[-1,0]].findIndex(([dx,dz])=>inb(b.x+dx,b.z+dz)&&road[idx(b.x+dx,b.z+dz)]); g.rotation.y=f>=0?[0,Math.PI,Math.PI/2,-Math.PI/2][f]:Math.floor(hash(b.x,b.z,5)*4)*Math.PI/2; }
   scene.add(g); meshes.set(b.id,g); if(g.userData.anim&&g.userData.anim.length) svcAnims.set(b.id,g.userData.anim); else svcAnims.delete(b.id);
   if(pop){ g.scale.set(1,.01,1); tween(.45,k=>g.scale.set(1,Math.max(.01,k),1),ease.out); }
@@ -1579,9 +1664,14 @@ function removeBld(b){ if(b.k==='station') railDirty=true; S.blds=S.blds.filter(
 function rebuildAll(){
   meshes.forEach(m=>scene.remove(m)); meshes.clear(); bById.clear(); svcAnims.clear(); occ.fill(-1);
   const list=S.blds; S.blds=[]; nextId=1; list.forEach(b=>{ b.id=nextId++; S.blds.push(b); bById.set(b.id,b); occ[idx(b.x,b.z)]=b.id; }); S.blds.forEach(b=>{ setOcc(b); placeMesh(b,false); });
-  netDirty=true; computeNet(); railDirty=true; groundDirty=true; treesDirty=true; buildMountains();
+  netDirty=true; computeNet(); railDirty=true; groundDirty=true; treesDirty=true; polesDirty=true; buildMountains();
 }
 
+/* ⚡ 電柱（3D）：マスのすみに細い柱を立てる */
+let poleIM=null, polesDirty=true;
+function buildPoles(){ polesDirty=false; if(poleIM){ scene.remove(poleIM); poleIM=null; } if(!pole) return; const list=[]; for(let i=0;i<W*H;i++) if(pole[i]&&!mistTile(i%W,(i/W)|0)) list.push(i); if(!list.length) return;
+  const geo=new THREE.BoxGeometry(.07,1.1,.07); geo.translate(0,.55,0); poleIM=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:0x7A6A58}),list.length);
+  const m=new THREE.Matrix4(); list.forEach((i,k)=>{ const x=i%W, z=(i/W)|0; m.makeTranslation(wx(x)+.38,0,wz(z)+.38); poleIM.setMatrixAt(k,m); }); scene.add(poleIM); }
 /* ✈️ 飛行機 */
 function planeMesh(){ const p=new THREE.Group(); p.add(box(2.2,.36,.36,0xF4F7FA,0,.1,0)); p.add(box(.5,.3,.3,0xF4F7FA,1.2,.13,0)); p.add(box(.6,.06,2.6,0xDDE3EA,-.1,.24,0)); p.add(box(.35,.05,1.1,0xDDE3EA,-1,.3,0)); p.add(box(.4,.55,.06,0x1FA89A,-1,.3,0)); p.add(box(2,.05,.37,0x1FA89A,0,.3,0)); return p; }
 let airPlane=null;
@@ -1649,7 +1739,9 @@ function panBy(dx,dy){ const s=view.dist*.0022, c=Math.cos(view.yaw), sn=Math.si
   view.tx-=(dx*c+dy*sn*1.3)*s; view.tz-=(-dx*sn+dy*c*1.3)*s; view.tx=Math.max(-OX,Math.min(W-OX+AREA,view.tx)); view.tz=Math.max(-OX,Math.min(H-OX+AREA,view.tz)); }
 /* スマホの指でのドラッグは、マウスより動きすぎるのでゆっくりにする */
 const TOUCH_PAN=.45;
-const DRAG_TOOLS=['road','pipe','R','C','I','unzone','doze','hwy'];
+const DRAG_TOOLS=['road','pipe','R','C','I','unzone','doze','hwy','pole'];
+const polePlan=all=>{ const tmp=[]; const has=(x,z)=>{ for(let dz=-1;dz<=1;dz++) for(let dx=-1;dx<=1;dx++){ const nx=x+dx,nz=z+dz; if(inb(nx,nz)&&pole[idx(nx,nz)]) return true; if(tmp.some(t=>t.x===nx&&t.z===nz)) return true; } return false; }; for(const t of all) if(!has(t.x,t.z)) tmp.push(t); return tmp; };
+const poleCostFor=n=>Math.ceil((S.phase==='village'?3:POLE_COST)*n*cMul()*buildMul());
 const HWY_COST=60;
 function hwyCostFor(tiles){ let c=0; tiles.forEach(t=>{ const i=idx(t.x,t.z), m=terr[i]===T_SEA?6:terr[i]===T_RIVER?4:1; c+=HWY_COST*m; }); return Math.ceil(c*cMul()*buildMul()); }
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1694,23 +1786,25 @@ function rectTiles(a,b){ const out=[]; for(let z=Math.min(a.z,b.z);z<=Math.max(a
 const roadTileCost=t=>{ const i=idx(t.x,t.z); return Math.ceil((terr[i]===T_SEA?ROAD_COST*6:terr[i]===T_RIVER?ROAD_COST*4:ROAD_COST)*buildMul()); };
 function drawPreview(){
   if(!p2) return; p2.clearRect(0,0,pcv.width,pcv.height);
+  if(hintSpot&&tool===hintSpot.id&&(SVM[hintSpot.id]||hintSpot.id.startsWith('v:'))){ if(occ[idx(hintSpot.x,hintSpot.z)]>=0&&!(bById.get(occ[idx(hintSpot.x,hintSpot.z)]).k in ZB)) hintSpot=null; else { const [w,h]=hintSpot.id.startsWith('v:')?[1,1]:fpDim(hintSpot.id,0); p2.fillStyle='rgba(255,201,60,.45)'; p2.fillRect(hintSpot.x*TS,hintSpot.z*TS,TS*w,TS*h); p2.strokeStyle='#FF8C00'; p2.lineWidth=3; p2.strokeRect(hintSpot.x*TS+1.5,hintSpot.z*TS+1.5,TS*w-3,TS*h-3); } }
   if(dragA){
-    const tl=(tool==='road'||tool==='pipe'||tool==='hwy')?lineTiles(dragA,dragB):rectTiles(dragA,dragB);
-    const col=tool==='hwy'?'rgba(245,183,0,.55)':tool==='road'?'rgba(255,255,255,.55)':tool==='rail'?'rgba(140,90,50,.6)':tool==='pipe'?'rgba(30,94,255,.55)':tool==='doze'||tool==='unzone'?'rgba(229,72,77,.45)':ZCOL[tool]+'99';
+    const tl=(tool==='road'||tool==='pipe'||tool==='hwy'||tool==='pole')?lineTiles(dragA,dragB):rectTiles(dragA,dragB);
+    const col=tool==='pole'?'rgba(245,183,0,.7)':tool==='hwy'?'rgba(245,183,0,.55)':tool==='road'?'rgba(255,255,255,.55)':tool==='rail'?'rgba(140,90,50,.6)':tool==='pipe'?'rgba(30,94,255,.55)':tool==='doze'||tool==='unzone'?'rgba(229,72,77,.45)':ZCOL[tool]+'99';
     tl.forEach(t=>{ p2.fillStyle=owned(t.x,t.z)?col:'rgba(229,72,77,.35)'; p2.fillRect(t.x*TS+1,t.z*TS+1,TS-2,TS-2); });
     if(tool==='road'){ const nt=tl.filter(t=>!road[idx(t.x,t.z)]), br=nt.filter(t=>isWater(idx(t.x,t.z))).length; showTip(`道路 ${nt.length}マス${br?`（うち橋${br}マス）`:''} 💰${fmtN(roadCostFor(nt))}`); }
     else if(tool==='hwy'){ const nt=tl.filter(t=>!road[idx(t.x,t.z)]); showTip(`高速道路 ${nt.length}マス 💰${fmtN(hwyCostFor(nt))}（乗り降り口は2マス以上の太さに）`); }
     else if(tool==='rail'){ const nt=tl.filter(t=>!rail[idx(t.x,t.z)]), br=nt.filter(t=>isWater(idx(t.x,t.z))).length; showTip(`線路 ${nt.length}マス${br?`（うち鉄橋${br}マス）`:''} 💰${fmtN(railCostFor(nt))}`); }
+    else if(tool==='pole'){ const nt=polePlan(tl); showTip(`電柱 ${nt.length}本（2マスおき） 💰${fmtN(poleCostFor(nt.length))}（マスを使わない・建物や道路の上もOK）`); }
     else if(tool==='pipe'){ const nt=tl.filter(t=>!pipe[idx(t.x,t.z)]); showTip(`上下水道管 ${nt.length}マス 💰${fmtN(pipeCostFor(nt.length))}`); }
     else if(tool in ZB){ const n=zoneTargets(dragA,dragB,ZNUM[tool]).length; showTip(`${ZNAME[tool]}の区画 ${n}マス 💰${fmtN(zoneCostFor(tool,n))}`); }
   } else if(tool && hoverT && (SVM[tool]||tool.startsWith('v:'))){
-    const sv=SVM[tool]; const rr=sv&&((sv.cov?sv.cov[1]:sv.prad||sv.wrad||sv.srad)+(sv.cov||sv.prad||sv.wrad||sv.srad?upR():0));
-    if(sv&&sv.pow){ const pe=plantEff({k:tool,x:hoverT.x,z:hoverT.z}); showTip(`発電の効率 ${Math.round(pe.e*100)}%${pe.why?'：'+pe.why:''}`); }
+    const sv=SVM[tool]; const rr=sv&&((sv.cov?sv.cov[1]:sv.wrad||sv.srad)+(sv.cov||sv.wrad||sv.srad?upR():0));
+    if(sv&&sv.pow){ const pe=plantEff({k:tool,x:hoverT.x,z:hoverT.z}); showTip(`発電の効率 ${Math.round(pe.e*100)}%${pe.why?'：'+pe.why:''}　${nearPole(hoverT.x,hoverT.z)?'⚡電柱OK':'⚠ 2マス以内に電気の来た電柱がない'}`); }
     if(sv&&tool==='purify'){ const pe=plantEff({k:tool,x:hoverT.x,z:hoverT.z}); if(pe.e<1) showTip(`浄水の効率 ${Math.round(pe.e*100)}%：${pe.why}`); }
-    if(tool==='school'){ p2.fillStyle='rgba(31,168,154,.18)'; for(const [ax,az] of schoolAreas(hoverT.x,hoverT.z)) p2.fillRect(ax*AREA*TS,az*AREA*TS,AREA*TS,AREA*TS); }
+    if(AREA_COV.includes(tool)){ p2.fillStyle='rgba(31,168,154,.18)'; for(const [ax,az] of schoolAreas(hoverT.x,hoverT.z)) p2.fillRect(ax*AREA*TS,az*AREA*TS,AREA*TS,AREA*TS); }
     else if(sv&&rr){ const r=rr; p2.fillStyle='rgba(31,168,154,.22)'; for(let dz=-r;dz<=r;dz++) for(let dx=-r;dx<=r;dx++) if(dx*dx+dz*dz<=r*r+1&&inb(hoverT.x+dx,hoverT.z+dz)) p2.fillRect((hoverT.x+dx)*TS,(hoverT.z+dz)*TS,TS,TS); }
     const ok=(tool.startsWith('v:')?canPlaceVillage(tool.slice(2),hoverT.x,hoverT.z):canPlace(tool,hoverT.x,hoverT.z))===true;
-    p2.fillStyle=ok?'rgba(255,201,60,.8)':'rgba(229,72,77,.7)'; { const [w,h]=tool.startsWith('v:')||!SVM[tool]?[1,1]:fpDim(tool,fpOf(tool)>1?bestRot(tool,hoverT.x,hoverT.z):0); p2.fillRect(hoverT.x*TS,hoverT.z*TS,TS*w,TS*h); }
+    p2.fillStyle=ok?'rgba(255,201,60,.8)':'rgba(229,72,77,.7)'; { const sp=(tool==='port'||tool==='airport')?(tool==='port'?portSpot:airportSpot)(hoverT.x,hoverT.z):null; if(sp&&!sp.err){ const [w,h]=fpDim(tool,sp.rot); p2.fillRect(sp.x*TS,sp.z*TS,TS*w,TS*h); } else { const [w,h]=tool.startsWith('v:')||!SVM[tool]?[1,1]:fpDim(tool,fpOf(tool)>1&&!sp?bestRot(tool,hoverT.x,hoverT.z):0); p2.fillRect(hoverT.x*TS,hoverT.z*TS,TS*w,TS*h); } }
   }
   prevTex.needsUpdate=true;
 }
@@ -1725,7 +1819,7 @@ function applyDrag(a,b){
     const tl=all.filter(t=>!road[idx(t.x,t.z)]), c=roadCostFor(tl);
     if(S.money<c){ toast(`💰が足りないよ（${fmtN(c)}ひつよう）`); return; }
     tl.forEach(t=>{ const i=idx(t.x,t.z); if(occ[i]>=0) removeBld(bById.get(occ[i])); zone[i]=0; road[i]=1; tree[i]=0; });
-    S.money-=c; netDirty=true; computeNet(); groundDirty=true; treesDirty=true; sfx.build();
+    S.money-=c; netDirty=true; computeNet(); groundDirty=true; treesDirty=true; sfx.build(); if(autoInfra()) autoInfraTiles(all);
     if(tl.length && !tl.some(t=>connected[idx(t.x,t.z)])) toast('この道路は、まだ町の入り口（はじめからある十字の道路）につながっていないよ。');
   } else if(tool==='hwy'){
     const all=lineTiles(a,b);
@@ -1747,6 +1841,14 @@ function applyDrag(a,b){
     if(S.money<c){ toast(`💰が足りないよ（${fmtN(c)}ひつよう）`); return; }
     tl.forEach(t=>{ const i=idx(t.x,t.z); if(occ[i]>=0) removeBld(bById.get(occ[i])); zone[i]=0; rail[i]=1; tree[i]=0; });
     S.money-=c; railDirty=true; simulate(); groundDirty=true; treesDirty=true; sfx.build();
+  } else if(tool==='pole'){
+    const all=lineTiles(a,b);
+    if(all.some(t=>S.phase==='village'?!inVillage(t.x,t.z):!owned(t.x,t.z))){ toast(S.phase==='village'?'電柱は村の中（黄色いわくの中）に立てよう。':'自分の土地の外には電柱を立てられないよ。'); return; }
+    if(all.some(t=>terr[idx(t.x,t.z)]===T_SEA)){ toast('海の上には電柱を立てられないよ。'); return; }
+    const tl=polePlan(all), c=poleCostFor(tl.length);
+    if(S.money<c){ toast(`💰が足りないよ（${fmtN(c)}ひつよう）`); return; }
+    layPoles(tl); S.money-=c; simulate(); groundDirty=true; polesDirty=true; sfx.build();
+    if(tl.length && !tl.some(t=>poleP[idx(t.x,t.z)])) toast(S.phase==='village'?'この電柱は、まだ風車につながっていないよ。風車から2マス以内まで電柱をのばそう。':'この電柱は、まだ発電所につながっていないよ。発電所から2マス以内まで電柱をのばそう。');
   } else if(tool==='pipe'){
     const all=lineTiles(a,b);
     if(all.some(t=>!owned(t.x,t.z))){ toast('自分の土地の外には水道管を通せないよ。'); return; }
@@ -1754,7 +1856,7 @@ function applyDrag(a,b){
     const tl=all.filter(t=>!pipe[idx(t.x,t.z)]), c=pipeCostFor(tl.length);
     if(S.money<c){ toast(`💰が足りないよ（${fmtN(c)}ひつよう）`); return; }
     tl.forEach(t=>pipe[idx(t.x,t.z)]=1); S.money-=c; simulate(); groundDirty=true; sfx.build();
-    if(tl.length && !tl.some(t=>pipeW[idx(t.x,t.z)]||pipeS[idx(t.x,t.z)])) toast('この水道管は、まだ給水塔・浄水場や浄化槽・下水処理場につながっていないよ。');
+    if(tl.length && !tl.some(t=>{ const i=idx(t.x,t.z); return pipeW[i]||pipeS[i]||pipeUW[i]||pipeUS[i]; })) toast('この水道管は、まだ給水塔・浄水場や浄化槽・下水処理場につながっていないよ。');
   } else if(tool in ZB || tool==='unzone'){
     const v=tool==='unzone'?0:ZNUM[tool], tl=zoneTargets(a,b,v), c=v?zoneCostFor(tool,tl.length):0;
     if(S.money<c){ toast(`💰が足りないよ（${fmtN(c)}ひつよう）`); return; }
@@ -1767,12 +1869,29 @@ function applyDrag(a,b){
       if(occ[i]>=0){ const bb=bById.get(occ[i]); if(SVM[bb.k]) refund+=Math.floor(svCost(bb.k)*.5); if(bb.k==='V') refund+=Math.floor(VBM[bb.vt].cost*.5); removeBld(bb); n++; }
       else if(road[i]===1){ road[i]=0; refund+=Math.floor(ROAD_COST*.5); n++; }
       else if(rail[i]){ rail[i]=0; railDirty=true; n++; }
-      else if(pipe[i]){ pipe[i]=0; n++; } });
+      else if(pipe[i]||pole[i]){ pipe[i]=0; pole[i]=0; polesDirty=true; n++; } });
     if(n){ S.money+=refund; netDirty=true; computeNet(); groundDirty=true; treesDirty=true; sfx.doze(); if(refund) toast(`💰${fmtN(refund)}もどってきた`); }
   }
   save(); renderHud();
 }
 /* 空港：タップした区画と、となりの区画（どちらも自分の土地で海に面している）の2区画をまるごと使う */
+/* ⚓ 港：区画の半分（16×8）を使う。タップした区画の4つの「半分」から、海が多くて置けるものをえらぶ */
+function portSpot(x,z,ignore){
+  const ax=Math.floor(x/AREA), az=Math.floor(z/AREA), k=akey(ax,az);
+  if(!S.own[k]) return {err:'自分の土地をえらんでね。'};
+  if(!areaHasSea(k)) return {err:'海に面している区画をタップしてね。'};
+  const X0=ax*AREA, Z0=az*AREA, H2=AREA/2, sea=(tx,tz)=>inb(tx,tz)&&terr[idx(tx,tz)]===T_SEA;
+  let best=null, bs=-1, last='区画の半分（16×8マス）があいている場所が必要だよ。';
+  for(const [rot,ox,oz] of [[0,0,0],[0,0,H2],[1,0,0],[1,H2,0]]){ const x0=X0+ox, z0=Z0+oz, [w,h]=fpDim('port',rot); let bad=null, sIn=0, sLo=0, sHi=0, rd=false;
+    for(let tz=z0;tz<z0+h&&!bad;tz++) for(let tx=x0;tx<x0+w;tx++){ if(!inb(tx,tz)){ bad='地図の外にはみ出すよ。'; break; } const i=idx(tx,tz);
+      if(road[i]||rail[i]){ bad='港にする半分の中に道路や線路があるよ。'; break; }
+      if(occ[i]>=0&&occ[i]!==ignore&&!(bById.get(occ[i]).k in ZB)){ bad='港にする半分の中に、もう施設があるよ。'; break; }
+      if(sea(tx,tz)){ sIn++; if(rot?tx-x0<w/2:tz-z0<h/2) sLo++; else sHi++; }
+      if((tx===x0||tz===z0||tx===x0+w-1||tz===z0+h-1)&&adjRoad(tx,tz)) rd=true; }
+    if(bad){ last=bad; continue; } if(sIn<4){ last='海に面した側の半分をえらんでね（半分の中に海が必要）。'; continue; } if(!rd){ last='港は道路のとなりに作ってね（区画のもう半分などに道路を通そう）。'; continue; }
+    const tap=x>=x0&&x<x0+w&&z>=z0&&z<z0+h, sc=sIn+(tap?1000:0); if(sc>bs){ bs=sc; best={x:x0,z:z0,rot,face:sHi>=sLo?1:-1}; } }
+  return best||{err:last};
+}
 function airportSpot(x,z){
   const ax=(x/AREA)|0, az=(z/AREA)|0, k=akey(ax,az);
   if(!S.own[k]) return {err:'自分の土地をえらんでね。'};
@@ -1788,6 +1907,7 @@ function airportSpot(x,z){
 }
 function canPlace(id,x,z){
   if(id==='plot'||id==='garage'){ const need=id==='garage'?9:1, cap=parkCap(), used=parkUsed(); if(used+need>cap) return `駐車場は、人口${PARK_PER}人につき1マス分までだよ（立体駐車場は9マス分）。いま ${used}/${cap}マス分。人口をふやそう。`; }
+  if(id==='port'){ const sp=portSpot(x,z); if(sp.err) return sp.err; if(S.money<svCost(id)) return `💰が足りないよ（${fmtN(svCost(id))}ひつよう）`; return true; }
   if(id==='airport'){ if(svCount('airport')>=1) return '空港は1つまでだよ。'; const sp=airportSpot(x,z); if(sp.err) return sp.err; if(S.money<svCost(id)) return `💰が足りないよ（${fmtN(svCost(id))}ひつよう）`; return true; }
   if(SVM[id]&&SVM[id].hwyTool) return '高速道路は「道路」タブで、ドラッグして引いてね。';
   if(fpOf(id)>1) return canPlaceFP(id,x,z,bestRot(id,x,z));
@@ -1838,12 +1958,15 @@ function canPlaceFP(id,x,z,rot){
 }
 function placeService(id,x,z,quiet){
   const ok=canPlace(id,x,z); if(ok!==true){ if(!quiet) toast(ok); return false; }
+  if(id==='port'){ const sp=portSpot(x,z); for(const [tx,tz] of fpTiles(id,sp.x,sp.z,sp.rot)){ const j=idx(tx,tz); if(occ[j]>=0) removeBld(bById.get(occ[j])); zone[j]=0; tree[j]=0; }
+    S.money-=svCost(id); addBld({k:id,x:sp.x,z:sp.z,lv:1,h:100,rot:sp.rot,face:sp.face},true); sfx.build(); simulate(); save(); renderHud(); drawPreview(); renderTab(); return true; }
   if(id==='airport'){ const sp=airportSpot(x,z); for(const [tx,tz] of fpTiles(id,sp.x,sp.z,sp.rot)){ const j=idx(tx,tz); if(occ[j]>=0) removeBld(bById.get(occ[j])); zone[j]=0; }
     S.money-=svCost(id); addBld(sp.rot?{k:id,x:sp.x,z:sp.z,lv:1,h:100,rot:1}:{k:id,x:sp.x,z:sp.z,lv:1,h:100},true); buildMountains(); S.air={ph:'g',t:airHalf()};
     sfx.build(); simulate(); save(); renderHud(); drawPreview(); renderTab(); toastAlert(`✈️ 空港ができた！ ${Math.round(airHalf()/60)}分後に飛行機が離陸し、そのあと着陸すると150秒間 収益が1.5倍になるよ`); return true; }
   const rot=fpOf(id)>1?bestRot(id,x,z):0;
   for(const [tx,tz] of fpTiles(id,x,z,rot)){ const j=idx(tx,tz); if(occ[j]>=0) removeBld(bById.get(occ[j])); zone[j]=0; }
   S.money-=svCost(id); addBld(rot?{k:id,x,z,lv:1,h:100,rot:1}:{k:id,x,z,lv:1,h:100},true); sfx.build(); simulate(); save(); renderHud(); drawPreview(); renderTab();
+  { const nb=S.blds[S.blds.length-1]; if(nb&&nb.plink===false&&!quiet) toast(`⚡ ${SVM[id].name}が電柱につながっていないよ。2マス以内まで電柱をのばそう`); }
   return true;
 }
 function canPlaceVillage(id,x,z){
@@ -1879,11 +2002,11 @@ function areaFeatures(k){
 }
 function growTo(nw,nh){
   if(nw<=W&&nh<=H) return;
-  const oW=W, oH=H, oR=road, oZ=zone, oP=pipe, oL=rail;
+  const oW=W, oH=H, oR=road, oZ=zone, oP=pipe, oL=rail, oPo=pole;
   W=Math.max(W,nw); H=Math.max(H,nh); S.W=W; S.H=H;
   allocSim(); genMap();
-  road=new Uint8Array(W*H); zone=new Uint8Array(W*H); pipe=new Uint8Array(W*H); rail=new Uint8Array(W*H); occ=new Int32Array(W*H).fill(-1);
-  for(let z=0;z<oH;z++) for(let x=0;x<oW;x++){ const o=z*oW+x, n=z*W+x; road[n]=oR[o]; zone[n]=oZ[o]; pipe[n]=oP[o]; rail[n]=oL?oL[o]:0; }
+  road=new Uint8Array(W*H); zone=new Uint8Array(W*H); pipe=new Uint8Array(W*H); rail=new Uint8Array(W*H); pole=new Uint8Array(W*H); occ=new Int32Array(W*H).fill(-1);
+  for(let z=0;z<oH;z++) for(let x=0;x<oW;x++){ const o=z*oW+x, n=z*W+x; road[n]=oR[o]; zone[n]=oZ[o]; pipe[n]=oP[o]; rail[n]=oL?oL[o]:0; pole[n]=oPo?oPo[o]:0; }
   resizeVisual(); rebuildAll(); simulate();
 }
 function buyArea(k){
@@ -1894,16 +2017,44 @@ function buyArea(k){
   toast(`🌫 霧が晴れた！ 新しい土地を手に入れた！ ${areaFeatures(k).join('・')}`);
   ensureWest(); checkFishery(true); save(); renderTab();
 }
-function setupWorld(){ syncShift(); W=S.W||64; H=S.H||64; allocSim(); genMap(); loadGrid(); resizeVisual(); rebuildAll(); ensureWest(); if(S.phase==='town') checkFishery(false); }
+/* 学校・植林地の大きさを変えたので、前のセーブの1マスの学校・植林地は、入るなら新しい大きさに、入らなければお金をもどして取りこわす */
+function migrateSizes(){ if(S.fpVer>=1) return; S.fpVer=1; let n=0, back=0;
+  const taken=new Set(); for(const o of S.blds){ if(o.k==='school'||o.k==='forest') continue; for(const [tx,tz] of fpTiles(o.k,o.x,o.z,o.rot||0)) taken.add(tx+','+tz); }
+  for(const b of [...S.blds]){ if(b.k!=='school'&&b.k!=='forest') continue; let ok=true;
+    for(const [tx,tz] of fpTiles(b.k,b.x,b.z,b.rot||0)){ if(!inb(tx,tz)||taken.has(tx+','+tz)){ ok=false; break; } const i=idx(tx,tz); if(road[i]||rail[i]||isWater(i)||terr[i]===T_MTN){ ok=false; break; } }
+    if(ok) for(const [tx,tz] of fpTiles(b.k,b.x,b.z,b.rot||0)) taken.add(tx+','+tz);
+    if(!ok){ removeBld(b); n++; back+=SVM[b.k].cost; } }
+  if(n){ S.money+=back; setTimeout(()=>toastAlert(`🏫🌲 学校と植林地の大きさが変わったよ。入りきらなかった${n}けんを取りこわして、💰${fmtN(back)}をもどしたよ`),1500); } }
+function growFp(K,ver,msg){ if(S.fpVer>=ver) return; S.fpVer=ver; let n=0, back=0;
+  const taken=new Set(); for(const o of S.blds){ if(o.k===K||(o.k in ZB)) continue; /* 区画の家やお店は、どいてもらう */ for(const [tx,tz] of fpTiles(o.k,o.x,o.z,o.rot||0)) taken.add(tx+','+tz); }
+  const fits=(x,z,rot)=>fpTiles(K,x,z,rot).every(([tx,tz])=>{ if(!inb(tx,tz)||taken.has(tx+','+tz)) return false; const i=idx(tx,tz); return !(road[i]||rail[i]||isWater(i)||terr[i]===T_MTN); });
+  for(const b of S.blds.filter(b=>b.k===K)){ let spot=null;
+    for(const [ox,oz] of [[0,0],[-1,0],[-2,0],[0,-1],[-1,-1],[-2,-1]]) for(const rot of [0,1]){ if(!spot&&fits(b.x+ox,b.z+oz,rot)) spot={x:b.x+ox,z:b.z+oz,rot}; }
+    removeBld(b);
+    if(!spot){ n++; back+=SVM[K].cost; continue; }
+    Object.assign(b,{x:spot.x,z:spot.z}); if(spot.rot) b.rot=1; else delete b.rot; for(const [tx,tz] of fpTiles(K,b.x,b.z,b.rot||0)){ const j=idx(tx,tz); if(occ[j]>=0){ const o=bById.get(occ[j]); if(o&&(o.k in ZB)) removeBld(o); } } addBld(b,false); for(const [tx,tz] of fpTiles(K,b.x,b.z,b.rot||0)) taken.add(tx+','+tz); }
+  if(n){ S.money+=back; setTimeout(()=>toastAlert(`${msg}。入りきらなかった${n}けんを取りこわして、💰${fmtN(back)}をもどしたよ`),1800); } }
+function migrateClinic(){ growFp('clinic',2,'🏥 病院の大きさが3×2マスになったよ'); growFp('bigwind',3,'🌀 大型風力発電の大きさが2×2マスになったよ'); }
+function migratePorts(){ if(S.portVer>=1) return; S.portVer=1; let moved=0, back=0;
+  for(const b of S.blds.filter(b=>b.k==='port'&&b.face==null)){ const ox=b.x+1, oz=b.z+1; removeBld(b); const sp=portSpot(ox,oz);
+    if(sp.err){ S.money+=SVM.port.cost; back+=SVM.port.cost; continue; }
+    for(const [tx,tz] of fpTiles('port',sp.x,sp.z,sp.rot)){ const j=idx(tx,tz); if(occ[j]>=0) removeBld(bById.get(occ[j])); zone[j]=0; tree[j]=0; }
+    Object.assign(b,{x:sp.x,z:sp.z,rot:sp.rot,face:sp.face}); addBld(b,false); moved++; }
+  if(moved||back) setTimeout(()=>toastAlert(`⚓ 港が区画の半分を使う大きさになったよ。${moved?`${moved}つを広げたよ。`:''}${back?`広げられなかった港は取りこわして💰${fmtN(back)}をもどしたよ（海に面した区画の半分があいていて、道路のとなりなら、また建てられる）`:''}`),2500); }
+function migrateVilPoles(){ if(S.phase!=='village'||S.vPole) return; S.vPole=1; const rt=[]; for(let z=VZ0;z<VZ0+VS;z++) for(let x=VX0;x<VX0+VS;x++) if(road[idx(x,z)]) rt.push({x,z}); layPoles(rt);
+  if(S.blds.length){ simulate(); vilConnect(false); simulate(); } polesDirty=true; }
+function migrateAuto(){ if(autoInfra()&&!S.autoInf){ S.autoInf=1; autoInfraAll(); } }
+function migratePoles(){ if(S.poleVer>=2) return; const old=S.poleVer||0; S.poleVer=2; if(S.phase!=='town') return; const prev=[]; for(let i=0;i<W*H;i++) if(pole[i]){ prev.push({x:i%W,z:(i/W)|0}); pole[i]=0; } layPoles(prev); const rt=[]; for(let i=0;i<W*H;i++) if(road[i]&&road[i]!==3) rt.push({x:i%W,z:(i/W)|0}); const n=old<1?layPoles(rt).length:0; if(n) setTimeout(()=>toastAlert('⚡ 電気は電柱で送るしくみになったよ。いまある道路ぞいに電柱を立てておいたよ'),2000); }
+function setupWorld(){ syncShift(); W=S.W||64; H=S.H||64; allocSim(); genMap(); loadGrid(); resizeVisual(); migratePoles(); migrateVilPoles(); migrateAuto(); rebuildAll(); migrateSizes(); migrateClinic(); migratePorts(); rebuildAll(); ensureWest(); if(S.phase==='town') checkFishery(false); }
 /* 西のはしの区画を持っていたら、地図を東へ1区画ずらして、さらに西の土地を見えるようにする */
 const worldAX=ax=>ax-(S.sx||0)/AREA;
 function ensureWest(){ let n=0; while(n++<3 && Object.keys(S.own).some(k=>aparse(k)[0]===0 && worldAX(0)>-MAXW)) shiftWorld(); }
 function shiftWorld(){
-  const D=AREA, oW=W, oR=road, oZ=zone, oP=pipe, oL=rail;
+  const D=AREA, oW=W, oR=road, oZ=zone, oP=pipe, oL=rail, oPo=pole;
   S.sx=(S.sx||0)+D; syncShift(); W+=D; S.W=W;
   allocSim(); genMap();
-  road=new Uint8Array(W*H); zone=new Uint8Array(W*H); pipe=new Uint8Array(W*H); rail=new Uint8Array(W*H); occ=new Int32Array(W*H).fill(-1);
-  for(let z=0;z<H;z++) for(let x=0;x<oW;x++){ const o=z*oW+x, n=z*W+x+D; road[n]=oR[o]; zone[n]=oZ[o]; pipe[n]=oP[o]; rail[n]=oL?oL[o]:0; }
+  road=new Uint8Array(W*H); zone=new Uint8Array(W*H); pipe=new Uint8Array(W*H); rail=new Uint8Array(W*H); pole=new Uint8Array(W*H); occ=new Int32Array(W*H).fill(-1);
+  for(let z=0;z<H;z++) for(let x=0;x<oW;x++){ const o=z*oW+x, n=z*W+x+D; road[n]=oR[o]; zone[n]=oZ[o]; pipe[n]=oP[o]; rail[n]=oL?oL[o]:0; pole[n]=oPo?oPo[o]:0; }
   S.blds.forEach(b=>{ b.x+=D; });
   (S.debuffs||[]).forEach(d=>{ if(d.r) d.x+=D; });
   const no={}; Object.keys(S.own).forEach(k=>{ const [ax,az]=aparse(k); no[akey(ax+1,az)]=1; }); S.own=no;
@@ -1918,6 +2069,7 @@ function becomeTown(){
   if(S.phase!=='village'||stat.pop<TOWN_POP) return;
   S.phase='town';
   const ring=(x,z)=>{ if(!inb(x,z)) return; const i=idx(x,z); if(occ[i]>=0) removeBld(bById.get(occ[i])); if(!road[i]) road[i]=1; pipe[i]=1; tree[i]=0; zone[i]=0; };
+  setTimeout(()=>{ const rt=[]; for(let i=0;i<W*H;i++) if(road[i]&&road[i]!==3) rt.push({x:i%W,z:(i/W)|0}); layPoles(rt); if(autoInfra()) autoInfraAll(); polesDirty=true; groundDirty=true; simulate(); },0); /* はじめの道路（十字）にも電柱 */
   for(let x=VX0-1;x<=VX0+VS;x++){ ring(x,VZ0-1); ring(x,VZ0+VS); }
   for(let z=VZ0-1;z<=VZ0+VS;z++){ ring(VX0-1,z); ring(VX0+VS,z); }
   const conv={vhouse:['R',1],vapt:['R',2],vshop:['C',1],vwork:['I',1]}, svc={vwind:'wind',vwell:'tank',park:'park',solar:'solar',vfarm:'farm'};
@@ -1929,98 +2081,110 @@ function becomeTown(){
   rebuildAll(); simulate(); save(); renderHud(); setTab('road');
   tween(1.6,k=>{ view.dist=16+(34-16)*k; });
   sfx.unlock();
-  toast('村が町になった！ お祝いに💰2500。ここからは道路・水道管（上下水道）・電気の範囲を考えよう。まずは🚽浄化槽で下水を処理しよう');
+  toast('村が町になった！ お祝いに💰2500。ここからは道路・水道管（上下水道）・電柱（電気）をのばして町を広げよう。まずは🚽浄化槽で下水を処理しよう');
 }
 
 /* ================= 災害（中学生モード） ================= */
 let rainT=0;
-function runDisaster(kind){
+function runDisaster(kind,sz){ sz=sz||2; const Z=EV_SZ[sz], tg=szTag(sz);
   const zb=S.blds.filter(b=>b.k in ZB);
   if(!zb.length) return;
   if(kind==='fire'){
     const b=zb[Math.floor(Math.random()*zb.length)], i=idx(b.x,b.z), m=meshes.get(b.id);
     for(let k=0;k<20;k++) setTimeout(()=>{ if(m) puff(m.position.clone().add(new THREE.Vector3((Math.random()-.5)*.6,.6,(Math.random()-.5)*.6)),k%2?0xFF8C42:0xE5484D,{size:.12,life:1,vy:1.2,vx:0}); },k*80);
-    if(cov.fire[i]){ toastAlert('🔥 火事！ でも消防署がすぐに消してくれた'); }
-    else { setTimeout(()=>{ if(bById.has(b.id)) removeBld(b); const nb=zb.find(o=>o!==b&&Math.abs(o.x-b.x)+Math.abs(o.z-b.z)===1&&!cov.fire[idx(o.x,o.z)]); if(nb&&Math.random()<.5&&bById.has(nb.id)) removeBld(nb); },1600);
-      toastAlert('🔥 火事！ 消防署がとどかない場所で、建物が焼けてしまった。消防署の範囲を広げよう'); }
+    if(cov.fire[i]){ toastAlert(`🔥 ${tg}火事！ でも消防署がすぐに消してくれた`); }
+    else { setTimeout(()=>{ if(bById.has(b.id)) removeBld(b); const spread=[0,0,1,3][sz], rr=sz>=3?2:1; zb.filter(o=>o!==b&&Math.abs(o.x-b.x)+Math.abs(o.z-b.z)<=rr&&!cov.fire[idx(o.x,o.z)]).slice(0,spread).forEach(nb=>{ if(Math.random()<(sz>=3?.8:.5)&&bById.has(nb.id)) removeBld(nb); }); },1600);
+      toastAlert(`🔥 ${tg}火事！ 消防署がとどかない場所で、建物が焼けてしまった${sz>=3?'（まわりにも燃えひろがった）':''}。消防署の範囲を広げよう`); }
     sfx.alarm();
   } else if(kind==='quake'){
     view.shake=1.2; tween(2.2,k=>view.shake=1.2*(1-k)); sfx.rumble();
-    const p=has('bousai')?.03:.09; let n=0; zb.forEach(b=>{ if(Math.random()<p){ removeBld(b); n++; } });
-    toastAlert(`🫨 地震発生！ ${n}けんの建物がこわれた${has('bousai')?'（防災センターのおかげで、ひがいは小さかった）':'。防災センターがあればひがいをへらせるよ'}`);
+    const p=(has('bousai')?.03:.09)*Z.k; let n=0; zb.forEach(b=>{ if(Math.random()<p){ removeBld(b); n++; } });
+    { const h=haltPlants('w',sz,'地震で水道管がこわれたの'); if(h) setTimeout(()=>toastAlert('🫨 '+h),2500); }
+    toastAlert(`🫨 ${tg}地震発生！ ${n}けんの建物がこわれた${has('bousai')?'（防災センターのおかげで、ひがいは小さかった）':'。防災センターがあればひがいをへらせるよ'}`);
   } else if(kind==='typhoon'){
     rainT=6; sfx.rumble(); let n=0;
-    zb.forEach(b=>{ const i=idx(b.x,b.z); let nearW=false; for(let dz=-2;dz<=2&&!nearW;dz++) for(let dx=-2;dx<=2;dx++){ const nx=b.x+dx,nz=b.z+dz; if(inb(nx,nz)&&isWater(idx(nx,nz))){ nearW=true; break; } }
-      if(nearW && !cov.levee[i]){ b.flood=60; b.dirty=true; n++; } });
-    toastAlert(`🌀 台風が来た！ ${n?`川や海の近くで${n}けんが水につかった。堤防で守ろう`:'でも、洪水のひがいはなかった'}`);
+    zb.forEach(b=>{ const i=idx(b.x,b.z); let nearW=false; for(let dz=-sz;dz<=sz&&!nearW;dz++) for(let dx=-sz;dx<=sz;dx++){ const nx=b.x+dx,nz=b.z+dz; if(inb(nx,nz)&&isWater(idx(nx,nz))){ nearW=true; break; } }
+      if(nearW && !cov.levee[i]){ b.flood=Math.round(60*Z.d); b.dirty=true; n++; } });
+    toastAlert(`🌀 ${tg}台風が来た！ ${n?`川や海の近くで${n}けんが水につかった。堤防で守ろう`:'でも、洪水のひがいはなかった'}`); { const h=haltPlants(sz>=2?'ws':'s',sz,'強い風と雨'); if(h) setTimeout(()=>toastAlert('🌀 '+h),2500); }
   } else if(kind==='tsunami'){
     view.shake=.8; tween(1.6,k=>view.shake=.8*(1-k)); sfx.rumble(); let n=0, saved=0;
     const nearSea=(b,r)=>{ for(let dz=-r;dz<=r;dz++) for(let dx=-r;dx<=r;dx++){ const nx=b.x+dx,nz=b.z+dz; if(inb(nx,nz)&&terr[idx(nx,nz)]===T_SEA) return true; } return false; };
-    zb.forEach(b=>{ if(!nearSea(b,3)) return; const i=idx(b.x,b.z); if(cov.tsunami[i]){ saved++; b.flood=30; b.dirty=true; return; } if(Math.random()<.35){ removeBld(b); n++; } else { b.flood=90; b.dirty=true; } });
-    toastAlert(`🌊 津波が来た！ ${n?`海の近くで${n}けんが流された。`:''}${saved?`津波避難タワーのおかげで${saved}けんは大きなひがいをまぬがれた。`:'津波避難タワーで海辺の町を守ろう。'}`);
+    zb.forEach(b=>{ if(!nearSea(b,1+sz)) return; const i=idx(b.x,b.z); if(cov.tsunami[i]){ saved++; b.flood=Math.round(30*Z.d); b.dirty=true; return; } if(Math.random()<.35*Z.k){ removeBld(b); n++; } else { b.flood=Math.round(90*Z.d); b.dirty=true; } });
+    toastAlert(`🌊 ${tg}津波が来た！ ${n?`海の近くで${n}けんが流された。`:''}${saved?`津波避難タワーのおかげで${saved}けんは大きなひがいをまぬがれた。`:'津波避難タワーで海辺の町を守ろう。'}`);
   } else if(kind==='landslide'){
     sfx.rumble(); let n=0, saved=0;
-    zb.forEach(b=>{ if(!adjT(b.x,b.z,t=>t===T_MTN)&&!N4.some(([dx,dz])=>inb(b.x+2*dx,b.z+2*dz)&&terr[idx(b.x+2*dx,b.z+2*dz)]===T_MTN)) return; if(cov.sabo[idx(b.x,b.z)]){ saved++; return; } if(Math.random()<.4){ removeBld(b); n++; } });
-    toastAlert(`🟫 大雨で土砂くずれ！ ${n?`山のふもとで${n}けんがこわれた。`:'ひがいはなかった。'}${saved?`砂防ダムが${saved}けんを守った。`:'山のそばには砂防ダムを作ろう。'}`);
+    zb.forEach(b=>{ if(!adjT(b.x,b.z,t=>t===T_MTN)&&!N4.some(([dx,dz])=>inb(b.x+2*dx,b.z+2*dz)&&terr[idx(b.x+2*dx,b.z+2*dz)]===T_MTN)) return; if(cov.sabo[idx(b.x,b.z)]){ saved++; return; } if(Math.random()<.4*Z.k){ removeBld(b); n++; } });
+    { const h=haltPlants('s',sz,'大雨'); if(h) setTimeout(()=>toastAlert('🌧 '+h),2500); }
+    toastAlert(`🟫 大雨で${tg}土砂くずれ！ ${n?`山のふもとで${n}けんがこわれた。`:'ひがいはなかった。'}${saved?`砂防ダムが${saved}けんを守った。`:'山のそばには砂防ダムを作ろう。'}`);
   }
   groundDirty=true; simulate(); save();
 }
 
 /* ================= おすすめ（小学生モード） ================= */
 let rec=null;
+const nearPole=(x,z)=>{ for(let dz=-2;dz<=2;dz++) for(let dx=-2;dx<=2;dx++){ const nx=x+dx,nz=z+dz; if(inb(nx,nz)&&poleP[idx(nx,nz)]) return true; } return false; };
 function bestTile(id,score){
   let best=null, bs=-1;
-  for(const k of Object.keys(S.own)){ const [ax,az]=aparse(k); for(let z=az*AREA;z<(az+1)*AREA;z++) for(let x=ax*AREA;x<(ax+1)*AREA;x++){ if(!inb(x,z)) continue; const i=idx(x,z); if(occ[i]>=0||road[i]) continue; if(canPlace(id,x,z)!==true) continue; const s=score(x,z,i)+(zone[i]?-1:0)+Math.random()*.01; if(s>bs){ bs=s; best={x,z}; } } }
+  for(const k of Object.keys(S.own)){ const [ax,az]=aparse(k); for(let z=az*AREA;z<(az+1)*AREA;z++) for(let x=ax*AREA;x<(ax+1)*AREA;x++){ if(!inb(x,z)) continue; const i=idx(x,z); if(occ[i]>=0||road[i]) continue; if(canPlace(id,x,z)!==true) continue; const s=score(x,z,i)+((SVM[id]&&(SVM[id].pow||id==='battery'))&&nearPole(x,z)?8:0)+(zone[i]?-1:0)+Math.random()*.01; if(s>bs){ bs=s; best={x,z}; } } }
   return best;
 }
+/* 🎯 目標を出し、達成したらほめる */
+const PRAISE=['やったね！','すごい！','いい町になってきたね！','その調子！','さすが！'];
+const noCov=arr=>S.blds.filter(b=>(b.k in ZB)&&!arr[idx(b.x,b.z)]).length;
+const noRes=key=>S.blds.filter(b=>b.k==='R'&&!cov[key][idx(b.x,b.z)]).length;
+/* 🤝 アシストの強さ：おまかせ（自動でやってくれる）／いっしょに（目標とヒントだけ）／じぶんで（なし） */
+const ASSIST=[['auto','🤝 おまかせ','目標とヒント＋「おまかせで建てる」。道路を引くと電柱・水道管も自動で通る'],['with','🧭 いっしょに','目標とヒントだけ出る。建てるのは自分で'],['self','💪 じぶんで','ヒントなし。ぜんぶ自分で考える']];
+const assistLv=()=>S.assist||(EASY()?'auto':ADULT()?'self':'with');
 function computeRec(){
-  if(ADULT()) return null;
+  if(assistLv()==='self') return null;
   const s=stat;
   if(S.phase==='village'){
     const fv=id=>isOpen(id)&&S.money>=vcost(id);
-    const slot=()=>{ for(let z=VZ0;z<VZ0+VS;z++) for(let x=VX0;x<VX0+VS;x++) if(occ[idx(x,z)]<0&&!isWater(idx(x,z))&&!road[idx(x,z)]) return {x,z}; return null; };
+    const slot=(np)=>{ let fb=null; for(let z=VZ0;z<VZ0+VS;z++) for(let x=VX0;x<VX0+VS;x++) if(occ[idx(x,z)]<0&&!isWater(idx(x,z))&&!road[idx(x,z)]){ if(!np||nearPole(x,z)) return {x,z}; if(!fb) fb={x,z}; } return fb; };
     if(!S.blds.length) return {msg:'まずは家を建てて、村に人をよぼう',id:'v:vhouse',ok:fv('vhouse'),slot:slot()};
     if(s.pop>=TOWN_POP) return {msg:'人口が100人になった！ 「町に発展させる」をおしてみよう',id:null};
     if(!slot()&&s.pop<TOWN_POP&&((s.pwU>0&&s.pwU>=s.pwS)||(s.wtU>0&&s.wtU>=s.wtS))) return {msg:`村がいっぱいで、建てる場所がないよ。「こわす」で家を1つこわして、${s.pwU>=s.pwS?'🌬風車':'🚰給水塔'}を建てよう`,id:null};
-    if(s.pwU>0&&s.pwU>=s.pwS) return {msg:'電気が足りなくなりそう！ 風車を建てよう',id:'v:vwind',ok:fv('vwind'),slot:slot()};
-    if(s.wtU>0&&s.wtU>=s.wtS) return {msg:'水が足りなくなりそう！ 給水塔を建てよう',id:'v:vwell',ok:fv('vwell'),slot:slot()};
+    if(!S.blds.some(b=>b.k==='V'&&(VBM[b.vt].pw||0)>0)) return {goal:'村に電気をつくろう',why:'電気は発電所（村では風車）でつくって、電線で家まで送られるよ',done:()=>S.blds.some(b=>b.k==='V'&&(VBM[b.vt].pw||0)>0),msg:'家に電気がないよ。道路ぞいの電柱の近くに🌬風車を建てよう',id:'v:vwind',ok:fv('vwind'),slot:slot(true)};
+    { const np=S.blds.filter(b=>b.k==='V'&&(b.nopw||b.plink===false)).length, tot=S.blds.filter(b=>b.k==='V').length; if(np){ const c=vilConnect(true); return {goal:'村じゅうに電気をとどけよう',why:'電気は電柱と電線を通って届く。つながっていない家では使えないよ',cur:tot-np,max:tot,done:()=>!S.blds.some(b=>b.k==='V'&&(b.nopw||b.plink===false)),msg:`⚡ 電柱につながっていない建物が${np}けんあるよ。風車から電柱をのばして、家までつなごう（電柱から2マスまでとどく）`,poles:c,id:null}; } }
+    if(s.pwU>0&&s.pwU>=s.pwS) return {goal:'村の電気を足りるようにしよう',why:isDay()?'家がふえると、使う電気もふえるよ':'夜は明かりをつけるので、電気をたくさん使うよ',cur:s.pwS,max:s.pwU+1,done:()=>stat.pwU<stat.pwS,msg:'電気が足りなくなりそう！ 電柱の近くに風車を建てよう',id:'v:vwind',ok:fv('vwind'),slot:slot(true)};
+    if(s.wtU>0&&s.wtU>=s.wtS) return {goal:'村の水を足りるようにしよう',why:'人がふえると使う水もふえる。給水塔1つで配れる水には限りがあるよ',cur:s.wtS,max:s.wtU+1,done:()=>stat.wtU<stat.wtS,msg:'水が足りなくなりそう！ 給水塔を建てよう',id:'v:vwell',ok:fv('vwell'),slot:slot()};
     if(!slot()) return {msg:`村がいっぱいになったよ。家をアパートに建てかえるなどして、人口${TOWN_POP}人をめざそう（いま${s.pop}人）`,id:null,tab:isOpen('vapt')?null:'study'};
     /* 開放できる村の建物があれば知らせる */
     { const u=VB.find(v=>v.un&&!isOpen(v.id)&&canUnlock(v.un)); if(u) return {msg:`🔓 ${u.emoji}${u.name}を開放できるよ！「たてる」で「かいほうする」をおそう`,id:null}; }
     if(s.smog>3&&fv('park')) return {msg:'🌫 空気がよごれてきたよ。🌳公園を建てよう',id:'v:park',ok:true,slot:slot()};
     const pick2=['vapt','vwork','vshop','vfarm','vhouse'].find(fv);
-    if(pick2) return {msg:`${VBM[pick2].emoji}${VBM[pick2].name}を建てて、村を大きくしよう（町まであと${Math.max(0,TOWN_POP-s.pop)}人）`,id:'v:'+pick2,ok:true,slot:slot()};
+    if(pick2) return {goal:`村の人口を${TOWN_POP}人にしよう`,why:'住む人がふえると、村は町へと発展していくよ',cur:s.pop,max:TOWN_POP,done:()=>stat.pop>=TOWN_POP,msg:`${VBM[pick2].emoji}${VBM[pick2].name}を建てて、村を大きくしよう（町まであと${Math.max(0,TOWN_POP-s.pop)}人）`,id:'v:'+pick2,ok:true,slot:slot()};
     { const lk=VB.find(v=>v.un&&!isOpen(v.id)); if(lk&&quizWait()<=0) return {msg:`問題に正解すると、${lk.emoji}${lk.name}が使えるようになるよ。「けんきゅう」で問題にちょうせんしよう`,id:null,tab:'study'}; }
     return {msg:`お金がたまるのを待つか、問題にちょうせんしてみよう（町まであと${Math.max(0,TOWN_POP-s.pop)}人）`,id:null,tab:quizWait()<=0?'study':null};
   }
   const can=id=>isOpen(id)&&S.money>=svCost(id);
   const powerIds=['coal','bigwind','solar','wind'].filter(can), waterIds=['purify','tank'].filter(can);
-  if(s.pwU>s.pwS*.9 && powerIds.length) return {msg:'⚡ 電気が足りない！ 発電所を建てよう',id:powerIds[0]};
-  if(s.wtU>s.wtS*.9 && waterIds.length) return {msg:'💧 水が足りない！ 水の施設を建てよう',id:waterIds[0]};
+  if(s.pwU>s.pwS*.9 && powerIds.length) return {goal:'町の電気を足りるようにしよう',why:!isDay()?'夜は太陽光発電が止まり、明かりで使う電気もふえるよ。蓄電所があれば昼の余りを夜に使える':(S.wx&&S.wx.type!=='sunny'&&S.blds.some(b=>b.k==='solar'))?'くもりや雨の日は、太陽光発電でつくれる電気がへるよ':'建物がふえると、使う電気もふえるよ',cur:s.pwS,max:Math.ceil(s.pwU/.9),done:()=>stat.pwU<=stat.pwS*.9,msg:'⚡ 電気が足りない！ 発電所を建てて、電柱につなごう',id:powerIds[0]};
+  if(s.wtU>s.wtS*.9 && waterIds.length) return {goal:'町の水を足りるようにしよう',why:'人がふえると使う水もふえる。給水塔で配れる量には限りがあるよ',done:()=>stat.wtU<=stat.wtS*.9,msg:'💧 水が足りない！ 水の施設を建てよう',id:waterIds[0]};
   const zb=S.blds.filter(b=>b.k in ZB);
   const noPow=zb.filter(b=>!powCov[idx(b.x,b.z)]).length, noWat=zb.filter(b=>!watCov[idx(b.x,b.z)]).length, noSew=zb.filter(b=>!sewCov[idx(b.x,b.z)]).length;
-  if(noPow>=3 && powerIds.length) return {msg:`⚡ 電気がとどかない建物が${noPow}けん！ 近くに発電所を建てよう`,id:powerIds[0],cov:'pow'};
-  if(noWat>=3) return can('tank')?{msg:`💧 水がとどかない建物が${noWat}けん！ 給水塔を建てるか、水道管をのばそう`,id:'tank',cov:'wat'}:{msg:`💧 水がとどかない建物が${noWat}けん！ 水道管をのばそう`,id:null,tab:'road'};
-  if(noSew>=3) return can('septic')?{msg:`🚽 下水を処理できない建物が${noSew}けん！ 浄化槽を建てるか、水道管をのばそう`,id:(can('sewer')&&bestTile('sewer',()=>0))?'sewer':'septic',cov:'sew'}:{msg:`🚽 下水を処理できない建物が${noSew}けん！ 水道管をのばそう`,id:null,tab:'road'};
-  if((s.jamPct||0)>30) return can('metro')?{msg:`🚗 渋滞が${s.jamPct}%！ 住民の不満が上がって生産性が下がっているよ。地下鉄の駅を建てよう`,id:'metro',cov:'metro'}:{msg:`🚗 渋滞が${s.jamPct}%！ 住民の不満が上がって生産性が下がっているよ。道路をふやして車を分散させよう`,id:null,tab:'road'};
-  { const ne=zb.filter(b=>b.edu>0); if(ne.length) return can('school')?{msg:`🏫 学校がない地域の${ne.length}けんで生産性が下がっているよ（毎日-10%）。学校を建てよう`,id:'school',cov:'school'}:{msg:`🏫 学校がない地域の生産性が毎日下がっているよ。問題に正解して学校を開放しよう`,id:null,tab:'study'}; }
+  if(noPow>=3) return {goal:'町じゅうに電気をとどけよう',why:'電気は電柱から2マスまでしか届かないよ。発電所から電柱をのばそう',cur:zb.length-noPow,max:zb.length,done:()=>noCov(powCov)<3,msg:`⚡ 電気がとどかない建物が${noPow}けん！ 発電所から電柱をのばそう（電柱から2マスまでとどく）`,id:null,tab:'road'};
+  if(noWat>=3) return can('tank')?{goal:'町じゅうに水をとどけよう',why:'水は給水塔のまわりか、水道管から2マスまでの建物に届くよ',cur:zb.length-noWat,max:zb.length,done:()=>noCov(watCov)<3,msg:`💧 水がとどかない建物が${noWat}けん！ 給水塔を建てるか、水道管をのばそう`,id:'tank',cov:'wat'}:{goal:'町じゅうに水をとどけよう',why:'水は給水塔のまわりか、水道管から2マスまでの建物に届くよ',cur:zb.length-noWat,max:zb.length,done:()=>noCov(watCov)<3,msg:`💧 水がとどかない建物が${noWat}けん！ 水道管をのばそう`,id:null,tab:'road'};
+  if(noSew>=3) return can('septic')?{goal:'町じゅうの下水をきれいにしよう',why:'使った水（下水）をそのまま流すと、川や海がよごれてしまうよ',cur:zb.length-noSew,max:zb.length,done:()=>noCov(sewCov)<3,msg:`🚽 下水を処理できない建物が${noSew}けん！ 浄化槽を建てるか、水道管をのばそう`,id:(can('sewer')&&bestTile('sewer',()=>0))?'sewer':'septic',cov:'sew'}:{goal:'町じゅうの下水をきれいにしよう',why:'使った水（下水）をそのまま流すと、川や海がよごれてしまうよ',cur:zb.length-noSew,max:zb.length,done:()=>noCov(sewCov)<3,msg:`🚽 下水を処理できない建物が${noSew}けん！ 水道管をのばそう`,id:null,tab:'road'};
+  if((s.jamPct||0)>30) return can('metro')?{goal:'渋滞を30%以下にしよう',why:'車が道路にあふれると渋滞する。電車や地下鉄でたくさんの人を運べば、車がへるよ',done:()=>(stat.jamPct||0)<=30,msg:`🚗 渋滞が${s.jamPct}%！ 住民の不満が上がって生産性が下がっているよ。地下鉄の駅を建てよう`,id:'metro',cov:'metro'}:{goal:'渋滞を30%以下にしよう',why:'車が道路にあふれると渋滞する。電車や地下鉄でたくさんの人を運べば、車がへるよ',done:()=>(stat.jamPct||0)<=30,msg:`🚗 渋滞が${s.jamPct}%！ 住民の不満が上がって生産性が下がっているよ。道路をふやして車を分散させよう`,id:null,tab:'road'};
+  { const ne=zb.filter(b=>b.edu>0); if(ne.length) return can('school')?{goal:'町じゅうに学校をとどけよう',why:'学校がないと、働く人の知識や技術が育たず、仕事の力（生産性）が下がるよ',cur:zb.length-ne.length,max:zb.length,done:()=>!S.blds.some(b=>(b.k in ZB)&&b.edu>0),msg:`🏫 学校がない地域の${ne.length}けんで生産性が下がっているよ（毎日-10%）。学校を建てよう`,id:'school',cov:'school'}:{msg:`🏫 学校がない地域の生産性が毎日下がっているよ。問題に正解して学校を開放しよう`,id:null,tab:'study'}; }
   const far=S.blds.filter(b=>(b.k in ZB)&&!nearRoad[idx(b.x,b.z)]).length;
-  if(far>2) return {msg:`🛣 道路から遠い建物が${far}けんあるよ。そばに道路を引こう`,id:null,tab:'road'};
+  if(far>2) return {why:'道路につながっていないと、人や物が出入りできないよ',msg:`🛣 道路から遠い建物が${far}けんあるよ。そばに道路を引こう`,id:null,tab:'road'};
   const rs=S.blds.filter(b=>b.k==='R');
   for(const [id,key,txt] of [['fire','fire','消防署'],['police','police','警察署'],['clinic','health','病院'],['park','park','公園']]){
     if(!can(id)) continue; const un=rs.filter(b=>!cov[key][idx(b.x,b.z)]).length;
-    if(un>=4) return {msg:`${SVM[id].emoji}${txt}がとどかない家が${un}けんあるよ`,id,cov:key};
+    if(un>=4) return {why:{fire:'消防署から遠いと、火事のときにかけつけるのが遅れるよ',police:'警察の目が届かない場所では、犯罪が起きやすくなるよ',clinic:'病院が近いと、けがや病気のときにすぐ治せて安心して住めるよ',park:'公園の緑は空気をきれいにして、住む人の気持ちを落ち着かせるよ'}[id],goal:`全部の家に${SVM[id].emoji}${txt}をとどけよう`,cur:rs.length-un,max:rs.length,done:()=>noRes(key)<4,msg:`${SVM[id].emoji}${txt}がとどかない家が${un}けんあるよ`,id,cov:key};
   }
   for(const k of ['R','C','I']) if(s['d'+k]>60){ let e=0; for(let i=0;i<W*H;i++) if(zone[i]===ZNUM[k]&&occ[i]<0&&nearRoad[i]) e++; if(e<4) return {msg:`${ZNAME[k]}がほしい人が多いよ。道路のそばに${ZNAME[k]}の区画をぬろう`,id:null,tab:'zone'}; }
   /* ここから先は、町が育ってきたときのアドバイス */
-  if(!EASY()&&(s.crime||0)>.35&&can('police')) return {msg:`🚨 犯罪が${Math.round(s.crime*100)}%！ 警察署を建てよう`,id:'police',cov:'police'};
-  if((s.unrest||0)>40) return {msg:`😠 住民の不満が${s.unrest}%で、生産性が下がっているよ。タップした建物の「まんぞく度」を見て、足りないものを建てよう`,id:null,tab:'svc'};
+  if(!EASY()&&(s.crime||0)>.35&&can('police')) return {goal:'犯罪を35%以下にしよう',why:'人が多く、見守りが少ない場所ほど犯罪が起きやすい。夜はとくに起きやすいよ',done:()=>(stat.crime||0)<=.35,msg:`🚨 犯罪が${Math.round(s.crime*100)}%！ 警察署を建てよう`,id:'police',cov:'police'};
+  if((s.unrest||0)>40) return {goal:'不満を40%以下にしよう',why:'住む人は、電気・水・安全・緑・通勤のしやすさなどが足りないと不満をためるよ',done:()=>(stat.unrest||0)<=40,msg:`😠 住民の不満が${s.unrest}%で、生産性が下がっているよ。タップした建物の「まんぞく度」を見て、足りないものを建てよう`,id:null,tab:'svc'};
   { const u=[...SV,...TECH].find(x=>x.un&&!x.un.sea&&!permHidden(x)&&!isOpen(x.id)&&!(x.j&&EASY())&&canUnlock(x.un)); if(u) return {msg:`🔓 ${u.emoji}${u.name}を開放できるよ！「施設」タブで「かいほうする」をおそう`,id:null,tab:'svc'}; }
   if((s.jamPct||0)>20&&isOpen('hwy')) return {msg:'🛣 渋滞が多いよ。高速道路を引くと、町の道路がすく。乗り降り口は2車線にしよう',id:null,tab:'road'};
   if(isOpen('garage')&&can('garage')&&parkUsed()+9<=parkCap()) return {msg:`🏢 立体駐車場を建てられるよ（駐車場 ${parkUsed()}/${parkCap()}マス分）。ふつうの駐車場の40倍かせぐ`,id:'garage'};
   if(isOpen('plot')&&can('plot')&&parkUsed()<parkCap()) return {msg:`🅿️ 駐車場をあと${parkCap()-parkUsed()}マス分置けるよ。並べて置くとかせぎがふえる`,id:'plot'};
   if(isOpen('airport')&&!svCount('airport')&&can('airport')) return {msg:'✈️ 空港を建てられるよ！ 海に面した自分の区画が2つとなり合っているところに建てよう',id:null,tab:'svc'};
-  if(isOpen('port')&&!portCount()&&can('port')) return {msg:'⚓ 港を建てると貿易ができるよ。海の上で、陸の道路に面した場所をさがそう',id:null,tab:'svc'};
+  if(isOpen('port')&&!portCount()&&can('port')) return {msg:'⚓ 港を建てると貿易ができるよ。海に面した区画の半分（16×8マス）をあけて、道路のとなりに作ろう',id:null,tab:'svc'};
   if(typeof pendingMedals==='function'&&pendingMedals()>0&&S.gen<=2) return {msg:`🏅 いま転生すると🏅${pendingMedals()}こもらえるよ。🏅で収益が上がり、転生アップグレードも買える（「転生」タブ）`,id:null,tab:'move'};
   { let e=0; for(let i=0;i<W*H;i++) if(zone[i]&&occ[i]<0&&nearRoad[i]) e++; if(e<6&&buyableList().length&&S.money>=areaCost()) return {msg:`🗺 区画をぬる場所が少なくなってきたよ。土地を買って町を広げよう（💰${fmtN(areaCost())}）`,id:null,tab:'land'}; }
   const lockedNext=[...SV,...TECH].find(x=>x.un&&!x.un.sea&&!permHidden(x)&&!isOpen(x.id)&&!(x.j&&EASY()));
@@ -2028,16 +2192,23 @@ function computeRec(){
   if(buyableList().length) return {msg:`町はじゅんちょう！ 土地を広げてみよう（次の土地 💰${fmtN(areaCost())}）`,id:null,tab:'land'};
   return {msg:'町はじゅんちょう！ 問題に正解して、新しい施設を開放しよう',id:null,tab:'study'};
 }
+/* おすすめの施設を建てるのにいい場所（おまかせで建てる・場所を光らせる、の両方で使う） */
+function recSpot(r){ if(!r||!r.id||r.id.startsWith('v:')) return r&&r.slot||null; const id=r.id, sv=SVM[id]; if(!sv) return null; let t;
+  if(r.cov==='pow'||r.cov==='wat'||r.cov==='sew'){ const arr={pow:powCov,wat:watCov,sew:sewCov}[r.cov], rr=(sv.prad||sv.wrad||sv.srad||3)+upR(), un=S.blds.filter(b=>(b.k in ZB)&&!arr[idx(b.x,b.z)]);
+    t=bestTile(id,(x,z)=>un.reduce((n,b)=>n+((b.x-x)**2+(b.z-z)**2<=rr*rr+1?1:0),0)*(sv.pow||id==='purify'?plantEff({k:id,x,z}).e:1)); }
+  else if(sv.cov){ const key=sv.cov[0], rr=sv.cov[1]+upR(), rs=S.blds.filter(b=>(AREA_COV.includes(id)?(b.k in ZB):b.k==='R')&&!cov[key][idx(b.x,b.z)]);
+    t=AREA_COV.includes(id)?bestTile(id,(x,z)=>{ const L=schoolAreas(x,z); return rs.reduce((n,b)=>n+(inAreas(L,b.x,b.z)?1:0),0); }):bestTile(id,(x,z)=>rs.reduce((n,b)=>n+((b.x-x)**2+(b.z-z)**2<=rr*rr+1?1:0),0)); }
+  else t=bestTile(id,(x,z)=>-Math.abs(x-VX0)-Math.abs(z-VZ0)*.2);
+  return t; }
+let hintSpot=null; /* いっしょに：光らせているおすすめの場所 */
+function showSpot(){ if(!rec||!rec.id) return; const t=recSpot(rec); if(!t){ toast('建てられる場所が見つからないよ。道路のとなりに空きマスをつくろう'); return; }
+  hintSpot={id:rec.id,x:t.x,z:t.z}; setTab(rec.id.startsWith('v:')?'vbuild':'svc'); tool=rec.id; renderTab(); const tx=wx(t.x), tz=wz(t.z); tween(.8,k=>{ view.tx+=(tx-view.tx)*k*.3; view.tz+=(tz-view.tz)*k*.3; }); drawPreview();
+  toast('📍 光っているところが、おすすめの場所だよ。ほかの場所に建ててもOK'); }
 function autoBuild(){
   if(!rec||!rec.id) return;
   if(rec.id.startsWith('v:')){ if(rec.slot) placeVillage(rec.id.slice(2),rec.slot.x,rec.slot.z); return; }
   const id=rec.id, sv=SVM[id];
-  let t;
-  if(rec.cov==='pow'||rec.cov==='wat'||rec.cov==='sew'){ const arr={pow:powCov,wat:watCov,sew:sewCov}[rec.cov], r=(sv.prad||sv.wrad||sv.srad||3)+upR(), un=S.blds.filter(b=>(b.k in ZB)&&!arr[idx(b.x,b.z)]);
-    t=bestTile(id,(x,z)=>un.reduce((n,b)=>n+((b.x-x)**2+(b.z-z)**2<=r*r+1?1:0),0)*(sv.pow||id==='purify'?plantEff({k:id,x,z}).e:1)); }
-  else if(sv.cov){ const key=sv.cov[0], r=sv.cov[1]+upR(), rs=S.blds.filter(b=>b.k==='R'&&!cov[key][idx(b.x,b.z)]);
-    t=bestTile(id,(x,z)=>rs.reduce((n,b)=>n+((b.x-x)**2+(b.z-z)**2<=r*r+1?1:0),0)); }
-  else t=bestTile(id,(x,z)=>-Math.abs(x-VX0)-Math.abs(z-VZ0)*.2);
+  let t=recSpot(rec);
   if(!t){ toast('建てられる場所が見つからないよ。道路のとなりに空きマスをつくろう'); return; }
   if(placeService(id,t.x,t.z)){ const tx=wx(t.x), tz=wz(t.z); tween(.8,k=>{ view.tx+=(tx-view.tx)*k*.3; view.tz+=(tz-view.tz)*k*.3; }); toast(`${sv.emoji}${sv.name}を建てたよ！`); }
 }
@@ -2063,14 +2234,20 @@ function renderHud(){ syncPhaseTabs();
   { const e=$('#hTrain'), on=S.phase==='town'&&(stat.trainSt||0)>=2, lv=delayLv(); e.hidden=!on; if(on){ e.textContent=lv?`🚃 ${DELAY_NAME[lv]} あと${Math.ceil(S.delay.t/60)}分`:`🚃 平常運転・混雑${Math.round((stat.trainLoad||0)*100)}%`; e.classList.toggle('bad',lv>0||(stat.trainLoad||0)>1); } }
   const s=stat, net=(s.income*goldMul()-s.upkeep)*60, vil=S.phase==='village', J=!EASY();
   { const t=dayT(), d=t<HALF, left=Math.max(1,Math.ceil(((d?HALF:DAY_LEN)-t)/60)); const ce=$('#hClock'); ce.textContent=`${d?'☀️ 昼':'🌙 夜'} あと${left}分`; ce.style.background=d?'':'#1E2A4A'; ce.style.color=d?'':'#E6ECFF'; }
-  { const de=$('#hDebuff'), L=Array.isArray(S.debuffs)?S.debuffs:[]; de.hidden=!L.length; if(L.length) de.textContent=L.map(d=>`${DEBUFF_INFO[d.type].emoji} ${DEBUFF_INFO[d.type].name} あと${Math.ceil(d.t/60)}分`).join('・'); }
+  { const de=$('#hDebuff'), L=Array.isArray(S.debuffs)?S.debuffs:[], HL=[haltOn('w')?`🧪 浄水場 停止中 あと${Math.ceil(S.halt.w/60)}分`:'',haltOn('s')?`🫧 下水処理場 停止中 あと${Math.ceil(S.halt.s/60)}分`:'',S.pendingEv?`📺 ${EV_NAME[S.pendingEv.type]||''}が近づいている あと${S.pendingEv.t}秒`:''].filter(Boolean); de.hidden=!L.length&&!HL.length; if(L.length||HL.length) de.textContent=[...HL,...L.map(d=>`${DEBUFF_INFO[d.type].emoji} ${EV_SZ[d.sz||2].n}の${DEBUFF_INFO[d.type].name} あと${Math.ceil(d.t/60)}分`)].join('・'); }
   const bf=$('#hBuff'), BL=buffsOn(); if(BL.length){ bf.hidden=false; const lab=b=>b.type==='fest'?`🎉×7 ${b.t}秒`:b.type==='mega'?`🌈×77 ${b.t}秒`:b.type==='boom'?`💥×300 ${b.t}秒`:b.type==='focus'?`🎯${FOCUS_NAME[b.target]}×20 ${b.t}秒`:`🏗半額 ${b.t}秒`;
     bf.textContent=BL.map(lab).join(' ＋ ')+(BL.length>1?`（合計×${fmtN(goldMul())}）`:''); } else bf.hidden=true;
   $('#hMoney').innerHTML=`💰 ${fmtN(S.money)}<small>${net<0?'−':'+'}${fmtN(Math.abs(net))}/分${net<0?'（赤字）':''}</small><span class="qm" aria-hidden="true">?</span>`; $('#hMoney').classList.toggle('bad',net<0);
   $('#hPop').textContent=`👥 ${fmtN(s.pop)}`; $('#hHappy').textContent=`😠 不満 ${s.unrest||0}%`; $('#hHappy').hidden=vil; $('#hHappy').classList.toggle('bad',(s.unrest||0)>30); $('#hProd').hidden=vil; $('#hProd').textContent=`🏭 生産性 ${s.prod??100}%`; $('#hProd').classList.toggle('bad',(s.prod??100)<100); $('#hJam').hidden=vil; $('#hJam').textContent=`🚗 渋滞 ${s.jamPct||0}%`; $('#hJam').classList.toggle('bad',(s.jamPct||0)>30);
-  $('#hPow').textContent=`⚡ ${s.pwU}/${s.pwS}`; $('#hPow').classList.toggle('bad',s.pwU>s.pwS);
-  $('#hWat').textContent=`💧 ${s.wtU}/${s.wtS}`; $('#hWat').classList.toggle('bad',s.wtU>s.wtS);
-  $('#hSew').hidden=vil; $('#hSew').textContent=`🚽 ${s.swU}/${s.swS}`; $('#hSew').classList.toggle('bad',s.swU>s.swS);
+  $('#hPow').textContent=`⚡ ${Math.round(s.pwU)}/${Math.round(s.pwS)}`+(s.nBatt?` 🔋${Math.round((S.batt||0)/Math.max(1,s.battCap)*100)}%`:''); $('#hPow').classList.toggle('bad',s.pwU>s.pwS);
+  if(vil){ $('#hWat').textContent=`💧 ${s.wtU}/${s.wtS}`; $('#hWat').classList.toggle('bad',s.wtU>s.wtS); $('#hWat').title=''; }
+  else { /* 町では「水がとどいている建物の数／ぜんぶの建物」で見せる（浄水場の無制限分もふくめて、わかりやすく） */
+    let n=0,w=0,wu=0,sw=0,su=0; for(const b of S.blds){ if(!(b.k in ZB)) continue; const i=idx(b.x,b.z); n++; if(b.wt){ w++; if(unlW&&unlW[i]) wu++; } if(b.sw){ sw++; if(unlS&&unlS[i]) su++; } }
+    $('#hWat').textContent=`💧 ${fmtN(w)}/${fmtN(n)}けん`; $('#hWat').classList.toggle('bad',w<n);
+    $('#hWat').title=`水がとどいている建物 ${w}/${n}けん（浄水場から ${wu}けん・給水塔などから ${w-wu}けん）　給水塔など：使う量 ${s.wtU} / 送れる量 ${s.wtS}`;
+    $('#hSew').textContent=`🚽 ${fmtN(sw)}/${fmtN(n)}けん`; $('#hSew').classList.toggle('bad',sw<n);
+    $('#hSew').title=`下水を処理できている建物 ${sw}/${n}けん（下水処理場で ${su}けん・浄化槽などで ${sw-su}けん）　浄化槽など：使う量 ${s.swU} / 処理できる量 ${s.swS}`; }
+  $('#hSew').hidden=vil;
   $('#hCrime').hidden=vil||!J; $('#hCrime').textContent=`🚨 犯罪${Math.round(s.crime*100)}%`; $('#hCrime').classList.toggle('bad',s.crime>.3);
   $('#hRp').textContent=`🔬 ${fmtN(S.rp)}`;
   const pm=pendingMedals(), qpct=Math.max(0,Math.min(100,(S.taxTotal-quotaAt(pm))/(nextQuota()-quotaAt(pm))*100));
@@ -2133,13 +2310,25 @@ function moneyInfo(b){
   return `<div class="lwx" style="background:#FFF8E5"><b>💰 この建物のお金</b><ul>${rows.map(([a,v])=>`<li><span>${a}</span><b>${v}</b></li>`).join('')}</ul>${hint?`<p class="hint" style="margin:2px 0 0">${hint}</p>`:''}</div>`;
 }
 function showInfo(x,z){ showInfo0(x,z); if(infoEl.hidden) return; const o=occ[idx(x,z)], b=o>=0?bById.get(o):null; if(!b) return; const btn=infoEl.querySelector('[data-x]'); if(btn) btn.insertAdjacentHTML('beforebegin',moneyInfo(b)+localWx(b)); }
+/* 浄水場・下水処理場などが、いまどれだけ働いているかを表示する */
+function waterStatus(b,sv){ const isW=!!sv.wat, net=isW?pipeW:pipeS, cv=isW?watCov:sewCov;
+  let linked=false; for(let dz=-1;dz<=1&&!linked;dz++) for(let dx=-1;dx<=1;dx++){ const x=b.x+dx,z=b.z+dz; if(inb(x,z)&&net[idx(x,z)]){ linked=true; break; } }
+  const zb=S.blds.filter(o=>o.k in ZB), served=zb.filter(o=>cv[idx(o.x,o.z)]).length, ok=zb.filter(o=>isW?o.wt:o.sw).length;
+  const sup=isW?stat.wtS:stat.swS, use=isW?stat.wtU:stat.swU;
+  return `<ul><li><span>${isW?'💧 町全体の水':'🚽 町全体の下水'}（つかう／つくる）</span><b style="color:${use>sup?'#E5484D':'inherit'}">${Math.round(use)} / ${Math.round(sup)}</b></li><li><span>${isW?'水':'下水'}がとどいている建物</span><b>${served} / ${zb.length}けん</b></li><li><span>水道管</span><b>${linked?'✅ つながっている':'❌ つながっていない'}</b></li></ul>`
+   +(!linked?`<p class="hint">⚠️ 水道管がつながっていないので、まわり${(isW?sv.wrad:sv.srad)||3}マスにしかとどかないよ。このマスのとなり（ななめもOK）から、町まで水道管をのばそう。</p>`:'')
+   +(use>sup?`<p class="hint">⚠️ ${isW?'水':'下水'}の量が足りないよ。あと${Math.ceil(use-sup)}ぶん。${isW?'浄水場や給水塔':'下水処理場や浄化槽'}をふやそう。</p>`:'')
+   +(served<ok?'':'');
+}
+function unlStatus(b,sv){ const isW=!!sv.wat, cv=isW?unlW:unlS, net=isW?pipeUW:pipeUS; let linked=false; for(let dz=-1;dz<=1&&!linked;dz++) for(let dx=-1;dx<=1;dx++){ const x=b.x+dx,z=b.z+dz; if(inb(x,z)&&net[idx(x,z)]){ linked=true; break; } } const _u=0, zb=S.blds.filter(o=>o.k in ZB), n=zb.filter(o=>cv[idx(o.x,o.z)]).length;
+  return `<ul><li><span>${isW?'💧 この浄水場から水がとどく建物':'🚽 この下水処理場で下水を処理できる建物'}</span><b>${n} / ${zb.length}けん</b></li><li><span>水道管</span><b>${linked?'✅ つながっている':'❌ つながっていない'}</b></li></ul>`+(!linked?`<p class="hint">⚠️ 水道管がつながっていないので、まだ使えないよ。この施設のとなり（ななめもOK）から、町まで水道管をのばそう。</p>`:n<zb.length?`<p class="hint">水道管から2マスより遠い建物や、半径${isW?Math.round(sv.wrad*(b.eff<1?.5:1)):sv.srad}マスの外の建物には、まだとどいていないよ。</p>`:''); }
 function showInfo0(x,z){
   const i=idx(x,z);
   if(occ[i]<0){ infoEl.hidden=true; return; }
   const b=bById.get(occ[i]);
   if(b.k==='V'){ const v=VBM[b.vt]; infoEl.innerHTML=`<h3>${v.emoji} ${v.name}</h3><p class="hint">${v.desc}</p><p>${vstatText(v)}</p><button class="mini" data-x>とじる</button>`; infoEl.hidden=false; return; }
   if(b.k==='station'){ const on=railInfo.active.has(b.id), lv=delayLv(); infoEl.innerHTML=`<h3>🚉 駅</h3><p class="hint">${SVM.station.desc}</p><ul><li><span>🚃 運行</span><b>${on?DELAY_NAME[lv]:'止まっている（線路でつながった駅がもう1つ必要）'}</b></li>${on?`<li><span>👥 乗客</span><b>${fmtN(stat.riders||0)}／${fmtN(stat.trainCap||0)}人（混雑${Math.round((stat.trainLoad||0)*100)}%）</b></li><li><span>⛰ 山のそばの線路</span><b>${railInfo.mtn}マス${railInfo.mtn?'（動物とぶつかることがある）':''}</b></li>`:''}</ul><p class="hint">混雑が60%をこえると遅れやすくなり、100%・130%をこえると大きく遅れる。遅延のレベルが上がるほど、駅のまわりの住民の不満が上がるよ。</p><button class="mini" data-x>とじる</button>`; infoEl.hidden=false; return; }
-  if(SVM[b.k]){ const sv=SVM[b.k]; infoEl.innerHTML=`<h3>${sv.emoji} ${sv.name}</h3><p class="hint">${sv.desc}</p><ul>${sv.pow?`<li><span>⚡ 発電</span><b>${sv.pow}</b></li>`:''}${sv.wat?`<li><span>💧 給水</span><b>${sv.wat}</b></li>`:''}${sv.sew?`<li><span>🚽 下水処理</span><b>${sv.sew}</b></li>`:''}${sv.cov?`<li><span>とどく範囲</span><b>${sv.cov[1]}マス</b></li>`:''}${sv.prad?`<li><span>⚡ 電気の範囲</span><b>${sv.prad}マス</b></li>`:''}${sv.wrad?`<li><span>💧 水の範囲</span><b>${sv.wrad}マス＋水道管</b></li>`:''}${sv.srad?`<li><span>🚽 下水の範囲</span><b>${sv.srad}マス＋水道管</b></li>`:''}${b.eff!=null&&(sv.pow||sv.wat)?`<li><span>⚙ 効率</span><b>${Math.round(b.eff*100)}%</b></li>`:''}${sv.tour?`<li><span>🧳 観光・貿易</span><b>あり</b></li>`:''}</ul>${b.why?`<p class="hint">⚠️ ${b.why}</p>`:''}<button class="mini" data-x>とじる</button>`; infoEl.hidden=false; return; }
+  if(SVM[b.k]){ const sv=SVM[b.k]; infoEl.innerHTML=`<h3>${sv.emoji} ${sv.name}</h3><p class="hint">${sv.desc}</p><ul>${sv.pow?`<li><span>⚡ 発電</span><b>${sv.pow}</b></li>`:''}${sv.wat&&!sv.unl?`<li><span>💧 給水</span><b>${sv.wat}</b></li>`:''}${sv.sew&&!sv.unl?`<li><span>🚽 下水処理</span><b>${sv.sew}</b></li>`:''}${sv.cov?`<li><span>とどく範囲</span><b>${AREA_COV.includes(b.k)?'4区画（2×2の土地）':sv.cov[1]+'マス'}</b></li>`:''}${(sv.pow||b.k==='battery')?`<li><span>⚡ 電柱</span><b>${poleLinked(b)?'つながっている':'つながっていない（2マス以内に電柱を）'}</b></li>`:''}${b.k==='battery'?`<li><span>🔋 ためた電気（町全体）</span><b>${fmtN(Math.round(S.batt||0))} / ${fmtN(stat.battCap||0)}</b></li><li><span>いまの動き</span><b>${stat.battOut>0?`送電中 ${Math.round(stat.battOut)}`:stat.battIn>0?`充電中 ${Math.round(stat.battIn)}`:'待機中'}</b></li>`:''}${sv.wrad?`<li><span>💧 水の範囲</span><b>${sv.unl?`半径${Math.round(sv.wrad*(b.eff<1?.5:1))}マス（水道管でつなぐ）・量の上限なし`:sv.wrad+'マス＋水道管'}</b></li>`:''}${sv.srad?`<li><span>🚽 下水の範囲</span><b>${sv.unl?`半径${sv.srad}マス（水道管でつなぐ）・量の上限なし`:sv.srad+'マス＋水道管'}</b></li>`:''}${b.eff!=null&&(sv.pow||sv.wat)?`<li><span>⚙ 効率</span><b>${Math.round(b.eff*100)}%</b></li>`:''}${sv.tour?`<li><span>🧳 観光・貿易</span><b>あり</b></li>`:''}</ul>${(sv.wat||sv.sew)&&!sv.unl?waterStatus(b,sv):''}${sv.unl?unlStatus(b,sv):''}${b.why?`<p class="hint">⚠️ ${b.why}</p>`:''}<button class="mini" data-x>とじる</button>`; infoEl.hidden=false; return; }
   const s=zst(b), yes=v=>v?'✅':'❌', J=!EASY();
   const need=[['🛣 道路につながる',nearRoad[i]],['⚡ 電気',b.pw],['💧 水',b.wt],['🚒 消防',cov.fire[i]],['🚓 警察',cov.police[i]]];
   need.push([b.edu?`🏫 学校（ないので生産性-${b.edu*10}%）`:'🏫 学校',cov.school[i]]);
@@ -2155,14 +2344,16 @@ infoEl.addEventListener('click',e=>{ if(e.target.closest('[data-x]')) infoEl.hid
 
 /* おすすめ表示 */
 const recEl=$('#rec');
+let recPrev=null;
 function renderRec(){ setTimeout(layoutSide,0);
-  rec=computeRec();
+  if(recPrev&&recPrev.goal&&recPrev.done){ let ok=false; try{ ok=recPrev.done(); }catch(e){} if(ok){ toast(`🎉 ${PRAISE[Math.floor(Math.random()*PRAISE.length)]} 目標「${recPrev.goal}」を達成したよ！`); try{ sfx.unlock(); }catch(e){} recPrev=null; } }
+  rec=computeRec(); if(rec&&rec.goal) recPrev=rec;
   if(!rec){ recEl.hidden=true; return; }
   const sv=rec.id&&!rec.id.startsWith('v:')?SVM[rec.id]:null;
-  recEl.innerHTML=`<b>💡 おすすめ</b>${rec.msg}${rec.id&&EASY()?`<div class="row"><button class="mini go" data-auto ${rec.id.startsWith('v:')?(rec.ok&&rec.slot?'':'disabled'):''}>${rec.id.startsWith('v:')?'おまかせで建てる':`おまかせで建てる（💰${fmtN(svCost(rec.id))}）`}</button></div>`:rec.tab?`<div class="row"><button class="mini" data-gotab="${rec.tab}">${{road:'道路タブへ',zone:'区画タブへ',study:'けんきゅうへ',land:'土地タブへ',svc:'施設タブへ',move:'転生タブへ'}[rec.tab]}</button></div>`:''}`;
+  recEl.innerHTML=`<b>💡 おすすめ</b>${rec.goal?`<div class="goal">🎯 次の目標：${rec.goal}</div>${rec.max?`<div class="gauge"><i style="width:${Math.max(3,Math.min(100,Math.round(rec.cur/rec.max*100)))}%"></i></div><div class="gnum">いま ${fmtN(rec.cur)} / ${fmtN(rec.max)}</div>`:''}`:''}${rec.msg}${rec.why?`<div class="gnum" style="margin-top:3px">💭 なぜ？ ${rec.why}</div>`:''}${rec.id&&assistLv()==='with'&&(rec.id.startsWith('v:')?rec.slot&&rec.ok:SVM[rec.id]&&S.money>=svCost(rec.id))?`<div class="row"><button class="mini" data-spot>📍 おすすめの場所を見る</button></div>`:''}${rec.poles&&assistLv()==='auto'?`<div class="row"><button class="mini go" data-vpole ${S.money>=poleCostFor(rec.poles)?'':'disabled'}>⚡ おまかせで電柱を立てる（${rec.poles}本 💰${fmtN(poleCostFor(rec.poles))}）</button></div>`:''}${rec.id&&assistLv()==='auto'?`<div class="row"><button class="mini go" data-auto ${rec.id.startsWith('v:')?(rec.ok&&rec.slot?'':'disabled'):''}>${rec.id.startsWith('v:')?'おまかせで建てる':`おまかせで建てる（💰${fmtN(svCost(rec.id))}）`}</button></div>`:rec.tab?`<div class="row"><button class="mini" data-gotab="${rec.tab}">${{road:'道路タブへ',zone:'区画タブへ',study:'けんきゅうへ',land:'土地タブへ',svc:'施設タブへ',move:'転生タブへ'}[rec.tab]}</button></div>`:''}`;
   recEl.hidden=false;
 }
-recEl.addEventListener('click',e=>{ if(e.target.closest('[data-auto]')){ sfx.click(); autoBuild(); renderRec(); } const g=e.target.closest('[data-gotab]'); if(g){ sfx.click(); setTab(g.dataset.gotab); } });
+recEl.addEventListener('click',e=>{ if(e.target.closest('[data-spot]')){ sfx.click(); showSpot(); return; } if(e.target.closest('[data-vpole]')){ const c0=poleCostFor(vilConnect(true)); if(S.money>=c0){ sfx.build(); const n=vilConnect(false); S.money=Math.max(0,S.money-poleCostFor(n)); simulate(); save(); renderHud(); renderRec(); } return; } if(e.target.closest('[data-auto]')){ sfx.click(); autoBuild(); renderRec(); } const g=e.target.closest('[data-gotab]'); if(g){ sfx.click(); setTab(g.dataset.gotab); } });
 
 /* タブ */
 let tab='vbuild', topicSel='any';
@@ -2203,17 +2394,19 @@ function renderTab(){ tabBody.classList.toggle('compact',['svc','vbuild'].includ
       const r=recId()==='v:'+v.id;
       return `<button class="tool${r?' rec':''}" aria-pressed="${tool==='v:'+v.id}" data-tool="v:${v.id}">${r?'<span class="badge">おすすめ</span>':''}<span class="t"><span class="em">${v.emoji}</span>${v.name}</span><span class="s">${vstatText(v)}</span><span class="s">💰${fmtN(vcost(v.id))}（${vcount(v.id)}こ）</span></button>`;
     }).join('');
-    tabBody.innerHTML=`<div class="tools">${cards}</div><div class="row"><p class="hint">${tool&&tool.startsWith('v:')?`${VBM[tool.slice(2)].emoji}${VBM[tool.slice(2)].name}を建てるマスをタップしてね（黄色いわくの中）。`:'カードをえらんで、村のマスをタップすると建てられるよ。'} 人口が${TOWN_POP}人になると、町に発展できるよ。</p>
+    const poleCard=`<button class="tool" aria-pressed="${tool==='pole'}" data-tool="pole"><span class="t"><span class="em">⚡</span>電柱</span><span class="s">ドラッグで立てる（2マスおき）</span><span class="s">💰${fmtN(poleCostFor(1))}／本</span></button>`;
+    tabBody.innerHTML=`<div class="tools">${poleCard}${cards}</div><div class="row"><p class="hint">${tool==='pole'?'風車から2マス以内の電柱に電気が流れ、電柱から2マス以内の家に電気がとどくよ。赤い印は電気がとどいていない建物。':''}${tool&&tool.startsWith('v:')?`${VBM[tool.slice(2)].emoji}${VBM[tool.slice(2)].name}を建てるマスをタップしてね（黄色いわくの中）。`:'カードをえらんで、村のマスをタップすると建てられるよ。'} 人口が${TOWN_POP}人になると、町に発展できるよ。</p>
       <button class="big" data-town ${stat.pop>=TOWN_POP?'':'disabled'}>🏙 町に発展させる</button></div>`;
     return;
   }
   if(tab==='road'){
     tabBody.innerHTML=`<div class="tools"><button class="tool" aria-pressed="${tool==='road'}" data-tool="road"><span class="t"><span class="em">🛣</span>道路</span><span class="s">1マス 💰${fmtN(roadUnit())}〜（橋は川4倍・海6倍）</span><span class="s">引くほど高くなる</span></button>
+      <button class="tool" aria-pressed="${tool==='pole'}" data-tool="pole"><span class="t"><span class="em">⚡</span>電柱</span><span class="s">1マス 💰${fmtN(poleCostFor(1))}</span><span class="s">マスを使わない。発電所から電気を送る</span></button>
       <button class="tool" aria-pressed="${tool==='pipe'}" data-tool="pipe"><span class="t"><span class="em">🚰</span>上下水道管</span><span class="s">1マス 💰${fmtN(pipeCostFor(1))}〜</span><span class="s">地下を通るので道路や建物の下もOK</span></button>
       ${isOpen('hwy')?`<button class="tool" aria-pressed="${tool==='hwy'}" data-tool="hwy"><span class="t"><span class="em">🛣</span>高速道路</span><span class="s">1マス 💰${fmtN(hwyCostFor([{x:0,z:0}]))}〜・通行料でかせぐ</span><span class="s">乗り降り口は2マス以上の太さ</span></button>`:''}
       ${isOpen('station')?`<button class="tool" aria-pressed="${tool==='rail'}" data-tool="rail"><span class="t"><span class="em">🛤</span>線路</span><span class="s">1マス 💰${fmtN(railCostFor([{x:0,z:0}]))}〜（鉄橋は4倍）</span><span class="s">道路と交差できる（踏切）</span></button>`:''}
       <button class="tool" aria-pressed="${tool===null}" data-tool="look"><span class="t"><span class="em">✋</span>見る・動かす</span><span class="s">ドラッグで地図を動かす</span></button></div>
-      <p class="hint">${tool==='hwy'?'ドラッグで高速道路を引こう。ふつうの道路とつながる乗り降り口は、高速道路を2本並べた2車線（2マス以上）にしないとつながらないよ。とちゅうは1マスでも走れるけど、1車線のところで渋滞が起きると、ふつうの道路の1.5倍、住民の不満がたまりやすい。':tool==='rail'?'ドラッグで線路を引こう。線路でつながった🚉駅が2つ以上あると電車が走るよ。山のそばを通すと動物とぶつかって遅れることがある。乗る人が多すぎても遅れるので、駅をふやそう。':tool==='pipe'?'給水塔・浄水場や、浄化槽・下水処理場のとなりから水道管をのばそう。つながった水道管から2マスまでの建物に、水がとどき下水も流せるよ（青＝上水、緑＝下水、水色＝両方、灰色＝つながっていない）。':'ドラッグでまっすぐな道路が引けるよ。はじめからある十字の道路につながった道路だけが使える。道路をとなりに並べて引くと、車線がふえた太い道路になって、渋滞しにくくなるよ。右ドラッグや2本指で地図を動かせるよ。'}</p>`;
+      <p class="hint">${tool==='pole'?'ドラッグで電柱を立てよう（2マスおきに自動で立つよ）。発電所（と蓄電所）から2マス以内の電柱に電気が流れ、電柱どうしは2マスはなれていてもつながる。電柱から2マス以内の建物に電気がとどくよ。マスを使わないので、道路や建物の上にも立てられる。':tool==='hwy'?'ドラッグで高速道路を引こう。ふつうの道路とつながる乗り降り口は、高速道路を2本並べた2車線（2マス以上）にしないとつながらないよ。とちゅうは1マスでも走れるけど、1車線のところで渋滞が起きると、ふつうの道路の1.5倍、住民の不満がたまりやすい。':tool==='rail'?'ドラッグで線路を引こう。線路でつながった🚉駅が2つ以上あると電車が走るよ。山のそばを通すと動物とぶつかって遅れることがある。乗る人が多すぎても遅れるので、駅をふやそう。':tool==='pipe'?'給水塔・浄水場や、浄化槽・下水処理場のとなりから水道管をのばそう。つながった水道管から2マスまでの建物に、水がとどき下水も流せるよ（青＝上水、緑＝下水、水色＝両方、灰色＝つながっていない）。':'ドラッグでまっすぐな道路が引けるよ。'+(autoInfra()?'（小学生モードでは、電柱と水道管も道路ぞいに自動で通るよ）':'')+'はじめからある十字の道路につながった道路だけが使える。道路をとなりに並べて引くと、車線がふえた太い道路になって、渋滞しにくくなるよ。右ドラッグや2本指で地図を動かせるよ。'}</p>`;
   } else if(tab==='zone'){
     const z=(id,cls,em,txt)=>`<button class="tool ${cls}" aria-pressed="${tool===id}" data-tool="${id}"><span class="t"><span class="em">${em}</span>${txt}</span><span class="s">${id==='unzone'?'無料・ドラッグで消す':`1マス 💰${fmtN(zoneCostFor(id,1))}〜・ドラッグでぬる`}</span></button>`;
     tabBody.innerHTML=`<div class="tools">${z('R','zr','🏠','住宅')}${z('C','zc','🏪','商業')}${z('I','zi','🏭','工業')}${z('unzone','','🧽','区画を消す')}</div>
@@ -2310,10 +2503,11 @@ $('#soundBtn').addEventListener('click',()=>{ soundOn=!soundOn; $('#soundBtn').t
 /* ================= モードえらび ================= */
 const setupEl=$('#setup');
 function openSetup(first){
-  setupEl.innerHTML=`<h2>${first?'ようこそ、りかシティへ！':'モードと設定'}</h2><p class="hint">${first?'モードはあとから変えられるよ（変えると、データははじめからになるよ）。':'モードを変えると、いまのデータは消えて、はじめからになるよ。'}</p>
+  setupEl.innerHTML=`<h2>${first?'ようこそ、学習都市へ！':'モードと設定'}</h2><p class="hint">${first?'モードはあとから変えられるよ（変えると、データははじめからになるよ）。':'モードを変えると、いまのデータは消えて、はじめからになるよ。'}</p>
     <div class="modes"><button class="modebtn" data-mode="e" aria-pressed="${S.mode==='e'}"><b>🎒 小学生モード</b>おすすめの施設を教えてくれる、やさしい町づくり。建物が空き家になったり、災害がおきたりしないよ。問題は小学校の理科と社会から。</button>
     <button class="modebtn" data-mode="j" aria-pressed="${S.mode==='j'}"><b>🎓 中学生モード</b>下水処理、犯罪と裁判所、地震・台風・火事などの災害も考える本格的な町づくり。「おすすめ」のヒントが出て、建設費や維持費が少し安く、空き家にもなりにくい。問題は中学校の理科と公民から。転生するたびに、大人モードの問題も少しずつまざるよ。</button>
     <button class="modebtn" data-mode="a" aria-pressed="${S.mode==='a'}"><b>🧑‍💼 大人モード</b>中学生モードと同じしくみで、補助はなし。ヒントは出ず、費用も空き家のなりやすさもきびしめ。問題は高校〜大人向けの教養レベル（ほかのモードとはちがう問題）。</button></div>
+    ${first?'':`<div class="row" style="margin:8px 0;flex-wrap:wrap;gap:6px"><b>🤝 アシスト</b>${ASSIST.map(([k,n,d])=>`<button class="btn" data-assist="${k}" aria-pressed="${assistLv()===k}" title="${d}">${n}</button>`).join('')}<span class="hint" style="flex-basis:100%">${ASSIST.find(a=>a[0]===assistLv())[2]}（モードは変わらないので、データは消えないよ）</span></div>`}
     ${first?'':`<div class="row" style="margin:8px 0"><b>🖥 画質</b><button class="btn" data-lite="0" aria-pressed="${!LITE}">ふつう</button><button class="btn" data-lite="1" aria-pressed="${LITE}">かるい（動きが重いとき）</button></div><div class="acts"><button class="btn" data-close>とじる</button><button class="btn" data-reset>はじめからやり直す</button>${(()=>{ try{ return localStorage.getItem(SAVE_KEY+'-backup'); }catch(e){ return null; } })()?'<button class="btn" data-restore>💾 前のセーブにもどす</button>':''}</div>`}`;
   setupEl.hidden=false;
 }
@@ -2326,6 +2520,7 @@ setupEl.addEventListener('click',e=>{
     setupEl.querySelector('.modes').after(box); return; }
   if(m&&S.mode&&m.dataset.mode===S.mode){ sfx.click(); setupEl.hidden=true; return; }
   if(m){ sfx.click(); const first=!S.mode; S.mode=m.dataset.mode; if(first&&S.phase==='village'&&S.blds.length===0) S.money=START_MONEY[S.mode]||200; if(S.phase==='town'&&!EASY()&&S.nextDis>2000) S.nextDis=360; save(); setupEl.hidden=true; simulate(); renderHud(); renderTab(); renderRec(); toast(`${MODE_NAME[S.mode]}モードにしたよ`); if(first) toast('まずは「家」を選んで、黄色いわくの中をタップしよう！'); return; }
+  const as=e.target.closest('[data-assist]'); if(as){ sfx.click(); S.assist=as.dataset.assist; if(autoInfra()&&!S.autoInf){ S.autoInf=1; autoInfraAll(); } save(); renderRec(); renderTab(); openSetup(false); toast(`🤝 アシスト：${ASSIST.find(a=>a[0]===S.assist)[1]}`); return; }
   const lt=e.target.closest('[data-lite]'); if(lt){ sfx.click(); const v=lt.dataset.lite==='1'; if(v!==LITE){ LITE=v; try{ localStorage.setItem('rika-city-lite',v?'1':'0'); }catch(err){} applyPixelRatio(); resize(); toast(v?'🖥 かるい画質にしたよ（なめらかさを少し下げて、動きを軽くする）':'🖥 ふつうの画質にもどしたよ'); } openSetup(false); return; }
   if(e.target.closest('[data-close]')){ setupEl.hidden=true; return; }
   const rs=e.target.closest('[data-restore]'); if(rs){ if(rs.dataset.armed){ try{ const b=localStorage.getItem(SAVE_KEY+'-backup'); if(b){ resetting=true; localStorage.setItem(SAVE_KEY,b); localStorage.removeItem(SAVE_KEY+'-backup'); location.reload(); } }catch(err){} } else { rs.dataset.armed='1'; rs.textContent='いまのデータと入れかえる？もう一度おしてね'; } return; }
@@ -2591,7 +2786,7 @@ function openHelp(){
   helpEl.innerHTML=`<h2>❓ あそびかた</h2><p class="hint">いまのモード：<b>${MODE_NAME[S.mode]||'未選択'}モード</b>。見たいところをタップすると開くよ。</p>
   ${sec('🏘 町づくりの流れ',`<ul><li>まずは村から。家・風車・給水塔などを建てて、人口100人で「町に発展させる」。</li><li>町になったら、道路を引き、🏘区画（住宅・商業・工業）をぬると、建物が自動で建つ。</li><li>🏛施設で、電気・水・安全などを用意しよう。足りない施設は🔬けんきゅうの問題に正解して解放。</li><li>🗺土地を買うと、山・川・海・島のある新しい場所に広げられる。</li><li>✨はじめは見えない施設もある。転生した回数、開放した施設の数、⭐むずかしい問題（2回目以降に出るレベルの高い問題）の正解で、新しい施設があらわれるよ。</li></ul>`,true)}
   ${sec('🔬 問題と研究ポイント',`<ul><li>問題にちょうせんするだけで🔬と💰がもらえる。ひっかけを選ぶと少し、正解するともっと。</li><li>🔬と、分野ごとの正解数で施設を解放する。勉強するほど町が育つ！</li><li>夜に解くと🔬が1.2倍。</li><li>📚知識ボーナス：はじめて正解した問題1問につき、町の収益が×1.01（1問ごとにかけ算で重なり、転生しても消えない）。100問で約2.7倍、500問で約145倍！</li><li>🔥 てごわい問題ボーナス：🔥てごわい問題にはじめて正解するたびに、収益×1.05（ほかのボーナスとは別に、かけ算で重なる。転生しても消えない）。</li><li>実績の%は足し算でまとめるよ（例：実績10こ → +10%）。</li><li>一度ちょうせんすると3分間は次の問題にちょうせんできない。正解したときだけ、すぐに次の問題へ進める。</li><li>📒まちがい直しノート：まちがえた問題がたまる。答えと解説を見ると、次の1回だけその問題にもう一度ちょうせんでき、正解するとごほうび×1.5。</li></ul>`)}
-  ${sec('⚡💧🚽 電気・水・下水',`<ul><li>画面上の ⚡ 💧 🚽 は「使う量／作れる量」。作れる量が足りないと、建物が困る。</li><li>電気は発電所のまわり、水は給水施設のまわりや🚰水道管から2マスまでにとどく。</li><li>発電所は場所で効率が変わる（風車は海辺や山のそば、火力は川や海のとなりが◎）。発電所は道路がなくても建てられる。</li><li>${E?'小学生モードでは下水はゆるめ。':'下水は浄化槽・下水処理場と水道管で処理する。処理しないと川や海がよごれ、住みやすさや漁業が下がる。浄水場は下水を出す場所より上流に。'}</li></ul>`)}
+  ${sec('⚡💧🚽 電気・水・下水',`<ul><li>画面上の ⚡ 💧 🚽 は「使う量／作れる量」。作れる量が足りないと、建物が困る。</li><li>電気は⚡電柱で送る。発電所から2マス以内の電柱に電気が流れ、電柱から2マスまでの建物にとどく。電柱はマスを使わないので道路や建物の上にも立てられる。水は給水施設のまわりや🚰水道管から2マスまでにとどく。</li><li>🔋蓄電所を電柱につなぐと、昼などに電気があまったぶんをためて、夜や大停電で足りないときに自動で送ってくれる。</li><li>発電所は場所で効率が変わる（風車は海辺や山のそば、火力は川や海のとなりが◎）。発電所は道路がなくても建てられる。</li><li>${E?'小学生モードでは下水はゆるめ。':'下水は浄化槽・下水処理場と水道管で処理する。処理しないと川や海がよごれ、住みやすさや漁業が下がる。浄水場・下水処理場は、半径40マスの中なら、水道管でつないだ建物に、量の上限なく水を配り、下水を処理できる。浄水場は下水処理場より上流に。'}</li></ul>`)}
   ${sec('😊 まんぞく度と空き家',`<ul><li>建物には「まんぞく度」がある。道路・電気・水・下水がそろうと大きく上がり、消防・警察・病院・学校・公園・駅で上がる。公害・渋滞・犯罪・電車の遅延で下がる。</li>
     <li>${E?'小学生モードでは空き家にならないよ。':`まんぞく度が25より低い状態が約${A?45:90}秒続くと空き家に。40をこえると人がもどる。`}</li>
     <li>建物をタップすると、足りないものが✅❌でわかる。右の「😊まんぞく」ボタンで地図を色分けできる。</li></ul>`)}
@@ -2712,7 +2907,7 @@ quizEl.addEventListener('click',e=>{
 function rebirth(){
   const g=pendingMedals(); if(g<=0) return;
   const known={...S.prevKnown}; Object.keys(S.seenEver).forEach(k=>known[k]=true);
-  S=Object.assign(fresh(),{money:START_MONEY[S.mode]||200, mode:S.mode, medals:S.medals+g, pts:(S.pts||0)+g, upg:{...(S.upg||{})}, perm:[...(S.perm||[])], ach:{...(S.ach||{})}, hdEver:{...(S.hdEver||{})}, okEver:{...(S.okEver||{})}, notes:[...(S.notes||[])], review:S.review||null, triviaSeen:{...(S.triviaSeen||{})}, built:{...(S.built||{})}, earnAll:S.earnAll||0, corrAll:S.corrAll||0, everUn:[...(S.everUn||[])], taxSeen:0, streak:S.streak||0, bestStreak:S.bestStreak||0, limbo:true, gen:S.gen+1, seenEver:S.seenEver, prevKnown:known});
+  S=Object.assign(fresh(),{money:START_MONEY[S.mode]||200, mode:S.mode, assist:S.assist, medals:S.medals+g, pts:(S.pts||0)+g, upg:{...(S.upg||{})}, perm:[...(S.perm||[])], ach:{...(S.ach||{})}, hdEver:{...(S.hdEver||{})}, okEver:{...(S.okEver||{})}, notes:[...(S.notes||[])], review:S.review||null, triviaSeen:{...(S.triviaSeen||{})}, built:{...(S.built||{})}, earnAll:S.earnAll||0, corrAll:S.corrAll||0, everUn:[...(S.everUn||[])], taxSeen:0, streak:S.streak||0, bestStreak:S.bestStreak||0, limbo:true, gen:S.gen+1, seenEver:S.seenEver, prevKnown:known});
   achCache=null; setupWorld(); simulate(); save(); renderHud(); setTab('vbuild');
   view.tx=wx(VX0+VS/2); view.tz=wz(VZ0+VS/2); view.dist=16; sfx.unlock();
   lastQuota=0;
@@ -2732,6 +2927,7 @@ function openLimbo(g){
       <button class="btn" data-perm="${x.id}" ${own||S.pts<x.un.pts?'disabled':''}>${own?'開放ずみ':`🏅${x.un.pts}で開放`}</button></div>`; }).join('')}
     <h3 style="margin:14px 0 4px">⬆️ アップグレード（ずっと続く）</h3>
     ${rows}
+    <p class="hint" style="margin-top:10px">💹 時代が進んで物価が少し上がるよ：次の土地では施設 ×${priceUp().toFixed(2)}・土地 ×${landUp().toFixed(2)}（転生するたびに施設+5%・土地+10%）。🏅で収益が上がるぶん、これまでより大きな町をめざそう。</p>
     <div class="acts"><button class="big" data-reborn>🌱 再誕する（${S.gen}つめの土地へ）</button></div></div>`;
   limboEl.hidden=false;
 }
@@ -2874,7 +3070,7 @@ function tradeTick(){
   S.tradeT=(S.tradeT==null?tradeLen():S.tradeT)-1;
   if(S.tradeT>0) return;
   S.tradeT=tradeLen(); const n=shipN(), tot=Math.round(p*n*medalMul()*achMul()*knowMul()*airMul()*goldMul()); S.money+=tot; S.taxTotal+=tot; sfx.coin&&sfx.coin();
-  const pt=S.blds.find(b=>b.k==='port'); if(pt) for(let k=0;k<14;k++) puff(new THREE.Vector3(wx(pt.x)+1+(Math.random()-.5)*2,1,wz(pt.z)+1+(Math.random()-.5)*2),0xFFC93C,{size:.1,life:1.2,vy:1.2,vx:(Math.random()-.5)});
+  const pt=S.blds.find(b=>b.k==='port'); if(pt) for(let k=0;k<14;k++) { const [pw,ph]=fpDim('port',pt.rot); puff(new THREE.Vector3(wx(pt.x)+(pw-1)/2+(Math.random()-.5)*6,1.5,wz(pt.z)+(ph-1)/2+(Math.random()-.5)*4),0xFFC93C,{size:.1,life:1.2,vy:1.2,vx:(Math.random()-.5)}); }
   toast(`${'🚢'.repeat(n)} 貿易船が${n>1?n+'隻':''}もどってきた！ ${TRADE_SEC.filter(c=>c.has()&&S.trade[c.id]).map(c=>c.emoji).join('')}を売って 💰${fmtN(tot)}`);
   if(tab==='trade') renderTab();
 }
@@ -2895,7 +3091,7 @@ function loop(now){
   if(LITE && (frameSkip=(frameSkip+1)%2)===1){ requestAnimationFrame(loop); return; }
   const dt=Math.min(.05,(now-last)/1000); last=now;
   if(S.phase==='town'&&!S.limbo) trainAnim(dt*Math.max(speed,0));
-  if(speed>0 && S.mode && setupEl.hidden && !S.limbo){ simT+=dt*speed; while(simT>=1){ simT-=1; S.clock=(dayT()+1)%DAY_LEN; dayTick(); simulate(); const gm=goldMul(), net=stat.income*gm-stat.upkeep; S.money+=net; if(stat.income>0) S.taxTotal+=stat.income*gm; debuffTick(); goldTick(); tradeTick(); airTick(); trainTick(); achTick(); warmTick(); triviaTick(); weatherTick(); revealTick(); if(overlay!=='none') groundDirty=true; renderHud();
+  if(speed>0 && S.mode && setupEl.hidden && !S.limbo){ simT+=dt*speed*(window.CHEAT_SPEED||1); while(simT>=1){ simT-=1; S.clock=(dayT()+1)%DAY_LEN; dayTick(); simulate(); const gm=goldMul(), net=stat.income*gm-stat.upkeep; S.money+=net; if(stat.income>0) S.taxTotal+=stat.income*gm; debuffTick(); goldTick(); tradeTick(); airTick(); battTick(); haltTick(); trainTick(); achTick(); warmTick(); triviaTick(); weatherTick(); revealTick(); if(overlay!=='none') groundDirty=true; renderHud();
     if(tab==='vbuild'){ const tb=tabBody.querySelector('[data-town]'); if(tb) tb.disabled=stat.pop<TOWN_POP; }
     tabBody.querySelectorAll('[data-unlock]').forEach(b=>{ const id=b.dataset.unlock, s=(S.phase==='village'?VBM[id]:null)||SVM[id]||TECHM[id]||VBM[id]; b.disabled=!canUnlock(s.un); });
     quotaTick(); if(tab==='move') renderTab();
@@ -2914,7 +3110,7 @@ function loop(now){
     scene.background.lerp(skyNow,Math.min(1,dt*2)); scene.fog.color.copy(scene.background);
     hemiL.intensity=.28+.47*dl; sunL.intensity=.12+.68*dl; nightGlow(1-dl0); }
   for(let i=parts.length-1;i>=0;i--){ const p=parts[i]; p.age+=dt; p.m.position.x+=dt*p.vx; p.m.position.y+=dt*p.vy; p.m.position.z+=dt*p.vz; p.m.scale.setScalar(p.s0+p.age*p.grow); p.m.material.opacity=.6*(1-p.age/p.life); if(p.age>p.life||p.m.position.y<0){ scene.remove(p.m); parts.splice(i,1); } }
-  updateCars(dt); updateGold(dt); airAnim(dt);
+  updateCars(dt); updateGold(dt); airAnim(dt); if(polesDirty) buildPoles();
   groundT+=dt; if(groundDirty && (now-userT<1200 || groundT>(LITE?3:2))){ groundT=0; drawGround(); } if(treesDirty && (now-userT<1200 || groundT===0)){ updateTrees(); treesDirty=false; }
   if(toastT>0){ toastT-=dt; if(toastT<=0) toastEl.hidden=true; }
   recT+=dt; if(recT>2){ recT=0; if(quizEl.hidden) renderRec(); }
@@ -2925,11 +3121,94 @@ function loop(now){
 }
 window.addEventListener('beforeunload',()=>{ if(S.mode&&!resetting) save(); });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&S.mode&&!resetting) save(); });
+['#hWat','#hSew'].forEach(q=>{ const el=$(q); el.style.cursor='pointer'; el.addEventListener('click',()=>{ if(el.title) toast(el.title); }); });
 requestAnimationFrame(loop);
 window.__rc={S:()=>S, stat:()=>stat, simulate, setTool:t=>{tool=t;}, drag:(a,b)=>applyDrag(a,b), place:(id,x,z)=>placeService(id,x,z), vplace:(id,x,z)=>placeVillage(id,x,z), town:()=>becomeTown(), openQuiz, curQ:()=>curQ, answer, rebirth, buy:a=>buyArea(a), dis:(t)=>runEvent(t||['fire','quake','typhoon'][Math.floor(Math.random()*3)]), rec:()=>computeRec(), auto:()=>{ rec=computeRec(); autoBuild(); }, near:()=>nearRoad, terr:()=>terr, gold:(r)=>spawnGold(r), goldClick:()=>goldEl.click(), cov:()=>({powCov,watCov,sewCov,pipeW,pipeS}), eff:(k,x,z)=>plantEff({k,x,z}), debuff:t=>spawnDebuff(t)};
+/* =====================================================================
+   🛠 テスト用チート（ここから）
+   ・いらなくなったら CHEAT_ON を false にするだけで、ボタンごと消える
+   ・ボタンを足す／変えるときは、下の CHEATS に1行追加・編集するだけ
+   ・このブロック（ここから〜ここまで）をまるごと消しても、ゲームは動く
+   ===================================================================== */
+const CHEAT_ON=false;
+window.CHEAT_FIX=window.CHEAT_FIX||{};
+const CHEAT_SNAP=SAVE_KEY+'-cheat-snap';
+/* 状態をくり返し切りかえるつまみ：ふつう → 値1 → 値2 → ふつう */
+const chCycle=(k,vals,name,fmt)=>()=>{ const F=window.CHEAT_FIX, cur=F[k], i=vals.findIndex(v=>v===cur), nx=i+1<vals.length?vals[i+1]:null; if(nx==null) delete F[k]; else F[k]=nx; return `${name}：${nx==null?'ふつうにもどした':fmt(nx)}`; };
+const chEv=t=>({cat:'事件',label:(EV_NAME[t]||((DEBUFF_INFO[t]||{}).emoji||'')+' '+((DEBUFF_INFO[t]||{}).name||t))+' を起こす',run:()=>{ if(S.phase!=='town') return '町になってから使えるよ'; runEvent(t); }});
+const CHEATS=[
+  /* 💰 お金・進行 */
+  {cat:'お金',label:'💰 所持金×1000',   run:()=>{ S.money=Math.max(1000,S.money)*1000; }},
+  {cat:'お金',label:'💰 +1億',          run:()=>{ S.money+=1e8; }},
+  {cat:'お金',label:'🔬 研究ポイント+1000', run:()=>{ S.rp=(S.rp||0)+1000; }},
+  {cat:'お金',label:'📚 全分野の正解数+10', run:()=>{ ['en','wa','ev','bo','so','tr','ea'].forEach(t=>{ S.correct[t]=(S.correct[t]||0)+10; S.correctHi=S.correctHi||{}; S.correctHi[t]=(S.correctHi[t]||0)+5; }); }},
+  {cat:'お金',label:'⏱ 問題の待ち時間を0に', run:()=>{ S.quizCD=0; }},
+  {cat:'お金',label:'🏅 転生ポイント+10', run:()=>{ S.medals=(S.medals||0)+10; S.pts=(S.pts||0)+10; }},
+  /* 🌀 事件・災害（ゲームにある事件の一覧から自動で作る。新しい事件を足すと、ここにも出る） */
+  ...['noise','gang','pest',...GLOBAL_EV,...DISASTERS].map(chEv),
+  {cat:'事件',label:'📏 規模 ランダム→小→中→大', run:chCycle('evSz',[1,2,3],'事件の規模',v=>EV_SZ[v].n)},
+  {cat:'事件',label:'✅ 事件をぜんぶ終わらせる', run:()=>{ S.pendingEv=null; S.halt={}; (S.debuffs||[]).forEach(d=>d.t=1); debuffTick(); }},
+  /* ☀️ 天気・時間 */
+  {cat:'天気',label:'🌅 朝にする',   run:()=>{ S.clock=10; }},
+  {cat:'天気',label:'☀️ 昼にする',   run:()=>{ S.clock=450; }},
+  {cat:'天気',label:'🌇 夕方にする', run:()=>{ S.clock=HALF-15; }},
+  {cat:'天気',label:'🌙 夜にする',   run:()=>{ S.clock=HALF+400; }},
+  ...Object.keys(WEATHER).map(k=>({cat:'天気',label:`${WEATHER[k].e} ${WEATHER[k].n}にする`,run:()=>{ wxInit(); S.wx.type=k; S.wx.t=300; S.wx.next=null; }})),
+  {cat:'天気',label:'⏩ 時間 ×1 / ×10 / ×50', run:()=>{ window.CHEAT_SPEED=({1:10,10:50,50:1})[window.CHEAT_SPEED||1]; return `時間 ×${window.CHEAT_SPEED}`; }},
+  /* ⚡ 電気・水 */
+  {cat:'インフラ',label:'🔋 蓄電所を満タン', run:()=>{ S.batt=stat.battCap||0; return `🔋 ${fmtN(S.batt)} ためた`; }},
+  {cat:'インフラ',label:'🪫 蓄電所を空に',   run:()=>{ S.batt=0; }},
+  {cat:'インフラ',label:'⚡ 道路ぞいに電柱を立てる', run:()=>{ const rt=[]; for(let i=0;i<W*H;i++) if(road[i]&&road[i]!==3) rt.push({x:i%W,z:(i/W)|0}); const n=layPoles(rt).length; polesDirty=true; groundDirty=true; return `電柱を${n}本立てた`; }},
+  {cat:'インフラ',label:'✂️ 電柱をぜんぶ消す', run:()=>{ pole.fill(0); polesDirty=true; groundDirty=true; }},
+  {cat:'インフラ',label:'🧪 浄水場を止める／動かす',     run:()=>{ const F=window.CHEAT_FIX; F.haltW=F.haltW?null:1; return `浄水場：${F.haltW?'停止中':'動いている'}`; }},
+  {cat:'インフラ',label:'🫧 下水処理場を止める／動かす', run:()=>{ const F=window.CHEAT_FIX; F.haltS=F.haltS?null:1; return `下水処理場：${F.haltS?'停止中':'動いている'}`; }},
+  /* 😠 町の状態を極端に（ふつう → 最大 → 0 → ふつう） */
+  {cat:'町',label:'😠 不満 ふつう→100%→0%', run:chCycle('unrest',[100,0],'不満',v=>v+'%')},
+  {cat:'町',label:'🚗 渋滞 ふつう→100%→0%', run:chCycle('jam',[100,0],'渋滞',v=>v+'%')},
+  {cat:'町',label:'🚨 犯罪 ふつう→最大→0',  run:chCycle('crime',[.9,0],'犯罪',v=>Math.round(v*100)+'%')},
+  {cat:'町',label:'💧 水のよごれ ふつう→最大→0', run:chCycle('dirty',[1,0],'水のよごれ',v=>Math.round(v*100)+'%')},
+  {cat:'町',label:'🏘 区画の建物をぜんぶ最大レベルに', run:()=>{ let n=0; for(const b of S.blds) if(b.k in ZB){ const mx=ZB[b.k].length; if(b.lv<mx){ b.lv=mx; b.dirty=true; n++; } } rebuildAll(); return `${n}けんをレベルアップ`; }},
+  /* 🌱 進行 */
+  {cat:'進行',label:'🏙 すぐ町にする',   run:()=>{ if(S.phase==='village'){ S.money+=1e6; for(let z=VZ0;z<VZ0+VS;z++) for(let x=VX0;x<VX0+VS;x++) if(occ[idx(x,z)]<0&&!road[idx(x,z)]&&!isWater(idx(x,z))) placeVillage('vhouse',x,z,true); simulate(); becomeTown(); } }},
+  {cat:'進行',label:'🔓 施設をぜんぶ開放', run:()=>{ [...SV,...TECH,...VB].forEach(x=>{ if(!S.unlocked.includes(x.id)) S.unlocked.push(x.id); }); S.perm=S.perm||[]; SV.forEach(x=>{ if(x.un&&x.un.perm&&!S.perm.includes(x.id)) S.perm.push(x.id); }); }},
+  {cat:'進行',label:'🗺 土地を1区画買う（無料）', run:()=>{ if(S.phase!=='town') return '町になってから使えるよ'; const k=buyableList()[0]; if(!k) return '買える土地がないよ'; S.money+=areaCost(); buyArea(k); }},
+  {cat:'進行',label:'🗺 土地を10区画買う（無料）', run:()=>{ if(S.phase!=='town') return '町になってから使えるよ'; let n=0; for(;n<10;n++){ const k=buyableList()[0]; if(!k) break; S.money+=areaCost(); buyArea(k); } return `${n}区画買った`; }},
+  {cat:'進行',label:'🌱 転生回数 +1', run:()=>{ S.gen=(S.gen||1)+1; return `いま${S.gen}つめの土地（問題のレベルなどが変わる）`; }},
+  {cat:'進行',label:'🌱 転生回数 −1', run:()=>{ S.gen=Math.max(1,(S.gen||1)-1); return `いま${S.gen}つめの土地`; }},
+  {cat:'進行',label:'✈️ 次の着陸まで飛ばす', run:()=>{ if(S.air){ S.air.t=1; if(S.air.ph==='g'){ airTick(); S.air.t=1; } airTick(); } }},
+  /* 📸 もとにもどす */
+  {cat:'記録',label:'📸 いまの状態を記録する', run:()=>{ save(); try{ localStorage.setItem(CHEAT_SNAP,localStorage.getItem(SAVE_KEY)); }catch(e){ return '記録できなかった'; } return '記録した（チートで変える前にどうぞ）'; }},
+  {cat:'記録',label:'↩ 記録した状態にもどす', run:()=>{ let d=null; try{ d=localStorage.getItem(CHEAT_SNAP); }catch(e){} if(!d) return 'まだ記録がないよ'; resetting=true; window.CHEAT_FIX={}; localStorage.setItem(SAVE_KEY,d); location.reload(); return 'もどしています…'; }},
+  {cat:'記録',label:'🧹 チートのつまみを全部ふつうに', run:()=>{ window.CHEAT_FIX={}; window.CHEAT_SPEED=1; return '不満・渋滞・犯罪・よごれ・施設の停止・時間の速さをもとにもどした'; }},
+];
+const CHEAT_CATS=[['お金','💰 お金'],['事件','🌀 事件'],['天気','☀️ 天気・時間'],['インフラ','⚡ 電気・水'],['町','😠 町の状態'],['進行','🌱 進行'],['記録','📸 記録']];
+if(CHEAT_ON){
+  const st=document.createElement('style'); st.textContent=`#cheatBtn{position:fixed;left:8px;bottom:8px;z-index:90;width:40px;height:40px;border-radius:50%;border:2px solid #1F2D3A;background:#FFD43B;font-size:20px;cursor:pointer}
+  #cheatPanel{position:fixed;left:8px;bottom:56px;z-index:90;width:300px;background:#fff;color:#1F2D3A;border:2px solid #1F2D3A;border-radius:12px;padding:8px;display:grid;gap:6px;max-height:72vh;overflow:auto;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  #cheatPanel[hidden]{display:none}
+  #cheatPanel .ctabs{display:flex;flex-wrap:wrap;gap:4px}
+  #cheatPanel .ctabs button{font-size:12px;padding:4px 7px;border-radius:999px}
+  #cheatPanel .ctabs button[aria-pressed="true"]{background:#1F2D3A;color:#fff;border-color:#1F2D3A}
+  #cheatPanel button{font:inherit;font-size:14px;padding:6px 10px;border-radius:8px;border:1px solid #9AA3AD;background:#F4F7FA;color:#1F2D3A;text-align:left;cursor:pointer}
+  #cheatPanel .cstat{font-size:12px;color:#5A6068;min-height:1em}
+  #cheatPanel b{font-size:13px}`; document.head.appendChild(st);
+  const btn=document.createElement('button'); btn.id='cheatBtn'; btn.title='テスト用チート'; btn.textContent='🛠';
+  const pan=document.createElement('div'); pan.id='cheatPanel'; pan.hidden=true; let cat='お金';
+  const fixTxt=()=>{ const F=window.CHEAT_FIX, a=[]; if(F.unrest!=null) a.push(`不満${F.unrest}%`); if(F.jam!=null) a.push(`渋滞${F.jam}%`); if(F.crime!=null) a.push(`犯罪${Math.round(F.crime*100)}%`); if(F.dirty!=null) a.push(`よごれ${Math.round(F.dirty*100)}%`); if(F.haltW) a.push('浄水場停止'); if(F.haltS) a.push('下水処理場停止'); if((window.CHEAT_SPEED||1)>1) a.push(`時間×${window.CHEAT_SPEED}`); if(F.evSz) a.push(`事件の規模：${EV_SZ[F.evSz].n}`); return a.length?'固定中：'+a.join('・'):''; };
+  const draw=()=>{ pan.innerHTML='<b>🛠 テスト用チート</b><div class="ctabs">'+CHEAT_CATS.map(([k,n])=>`<button data-cc="${k}" aria-pressed="${k===cat}">${n}</button>`).join('')+'</div>'
+    +CHEATS.map((c,i)=>c.cat===cat?`<button data-ch="${i}">${c.label}</button>`:'').join('')+`<div class="cstat">${fixTxt()}</div>`; };
+  btn.onclick=()=>{ pan.hidden=!pan.hidden; if(!pan.hidden) draw(); };
+  pan.onclick=e=>{ const t=e.target.closest('[data-cc]'); if(t){ cat=t.dataset.cc; draw(); return; }
+    const b=e.target.closest('[data-ch]'); if(!b) return; const c=CHEATS[+b.dataset.ch]; let r;
+    try{ r=c.run(); }catch(err){ r='エラー：'+err.message; console.error(err); }
+    if(!resetting){ try{ simulate(); }catch(err){} save(); renderHud(); renderTab(); try{ renderRec(); }catch(err){} groundDirty=true; }
+    toast('🛠 '+(r||c.label)); draw(); };
+  document.body.appendChild(btn); document.body.appendChild(pan);
+}
+/* 🛠 テスト用チート（ここまで） ============================================ */
 })();
+
+
 </script>
 </body>
 </html>
-
-</body></html>
