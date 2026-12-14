@@ -2951,7 +2951,7 @@ const RARE_FX=[
   {type:'mine', w:.35, title:'💎 地下から宝石が見つかった！'},
   {type:'genius',w:.20,title:'🧠 大発見！ ノーベル賞級のひらめき！'},
 ];
-const nextGoldWait=()=>Math.round((EASY()?rint(90,200):rint(120,300))*Math.pow(.88,upLv('star')));
+const nextGoldWait=()=>Math.round((EASY()?rint(240,420):rint(300,540))*Math.pow(.88,upLv('star')));
 function goldTick(){
   { const L=buffsOn(); if(L.length){ L.forEach(b=>b.t--); const left=L.filter(b=>b.t>0); if(left.length<L.length){ S.buffs=left; toast(left.length?'ラッキースターの効果が1つおわったよ':'ラッキースターの効果がおわったよ'); renderTab(); } } }
   if(gold || !quizEl.hidden) return;
