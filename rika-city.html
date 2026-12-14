@@ -779,11 +779,11 @@ function achTick(){
   achRecount();
   if(got.length){ sfx.unlock(); toastAlert(`🏆 実績解除！ ${got.map(a=>a.emoji+a.name).join('・')}　すべての施設の収益 +${got.length*(1+upLv('xAch'))}%（合計+${Math.round((achMul()-1)*100)}%）`); save(); renderHud(); }
 }
-const VX0B=4, VZ0=20, TOWN_POP=100, MOVE_POP=5000; let VS=9; /* 村は9×9。真ん中を十字の道路が通るので、建てられるのは4×4が4つ＝64マス */
+const VX0B=4, VZ0B=20, TOWN_POP=100, MOVE_POP=5000; let VS=9; /* 村は9×9。真ん中を十字の道路が通るので、建てられるのは4×4が4つ＝64マス */
 /* 西にも広げられるように、地図の左はしにはいつも「まだ買っていない土地」を1区画のこす。
    西の土地を買ったら、地図全体を東へ1区画ずらす（S.sx＝ずらしたマス数） */
-let VX0=VX0B; const MAXW=10;
-const syncShift=()=>{ VX0=(S.vb!=null?S.vb:3)+(S.sx||0); VS=S.vs!=null?S.vs:8; };
+let VX0=VX0B, VZ0=VZ0B; const MAXW=10, MAXN=10;
+const syncShift=()=>{ VX0=(S.vb!=null?S.vb:3)+(S.sx||0); VZ0=VZ0B+(S.sz||0); VS=S.vs!=null?S.vs:8; };
 const inVillage=(x,z)=>x>=VX0&&x<VX0+VS&&z>=VZ0&&z<VZ0+VS;
 const AREA_COST=[0,20000,40000,80000,150000,250000,400000,600000,900000,1300000,1800000,2500000,3500000,5000000,7000000,10000000];
 const ROAD_COST=12;
@@ -798,7 +798,7 @@ try{ const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(d&&typeof d=
 if(Array.isArray(S.areas)){ S.areas.forEach((v,a)=>{ if(v) S.own[(a%4)+','+((a/4)|0)]=1; }); delete S.areas; }
 /* モード：e＝小学生（やさしい）、j＝中学生（本格的＋少しの補助）、a＝大人（補助なし） */
 const EASY=()=>S.mode!=='j'&&S.mode!=='a', ADULT=()=>S.mode==='a';
-const START_MONEY={e:1000,j:500,a:200};
+const START_MONEY={e:1000,j:1000,a:1000};
 const MODE_NAME={e:'🎒 小学生',j:'🎓 中学生',a:'🧑‍💼 大人'};
 /* ================= 転生アップグレード（転生の間でだけ買える） ================= */
 const pctDown=k=>Math.round((1-k)*100);
@@ -966,7 +966,7 @@ function genOld(){ /* 最初の64×64は、今までと同じ地形 */
     for(let z=e;z<e+3&&z<n;z++){ const i=I(x,z); if(o.terr[i]===T_GRASS && r()<.55) o.tree[i]=1; } }
   const rx0=28+Math.floor(r()*8);
   for(let z=0;z<n;z++){ const c=Math.round(rx0+4*Math.sin(z*.13+p3)); for(let w=0;w<2;w++){ const x=c+w; if(x<0||x>=n) continue; const i=I(x,z); if(o.terr[i]===T_GRASS||o.terr[i]===T_MTN){ o.terr[i]=T_RIVER; o.mtnH[i]=0; o.tree[i]=0; } } }
-  const vb=S.vb!=null?S.vb:3, vs=S.vs!=null?S.vs:8, inV0=(x,z)=>x>=vb&&x<vb+vs&&z>=VZ0&&z<VZ0+vs, onCross=(x,z)=>S.vb!=null&&((z===AREA+8&&x<AREA)||(x===8&&z>=AREA&&z<2*AREA));
+  const vb=S.vb!=null?S.vb:3, vs=S.vs!=null?S.vs:8, inV0=(x,z)=>x>=vb&&x<vb+vs&&z>=VZ0B&&z<VZ0B+vs, onCross=(x,z)=>S.vb!=null&&((z===AREA+8&&x<AREA)||(x===8&&z>=AREA&&z<2*AREA));
   for(let i=0;i<n*n;i++){ const x=i%n, z=(i/n)|0; if(onCross(x,z)&&o.terr[i]!==T_SEA){ o.terr[i]=T_GRASS; o.mtnH[i]=0; } if(o.terr[i]===T_GRASS && !inV0(x,z) && !onCross(x,z) && r()<.12) o.tree[i]=1; if(inV0(x,z)||onCross(x,z)) o.tree[i]=0; }
   GP={p1,p2,p3,rx0}; return o;
 }
@@ -977,7 +977,7 @@ function genTile(x,z){ /* 64×64の外：東は海と島、南は平地・森・
   if(x>=c){ const n=vnoise(x/6,z/6,1); if(x>=c+3&&n>.74) return {t:T_GRASS,isle:1,tree:hh<.25}; if(x>=c+3&&n>.66) return {t:T_BEACH,isle:1}; return {t:T_SEA}; }
   if(x>=c-2) return {t:T_BEACH};
   const rc=Math.round(rx0+4*Math.sin(z*.13+p3)); if(x===rc||x===rc+1) return {t:T_RIVER};
-  if(z<64){ const e=Math.round(10+2.5*Math.sin(x*.16+p2)+1.5*Math.sin(x*.41+p3)); if(z<e) return {t:T_MTN,h:1.2+(e-z)*.45+hh*1.2}; }
+  if(z>=-4&&z<64){ const e=Math.round(10+2.5*Math.sin(x*.16+p2)+1.5*Math.sin(x*.41+p3)); if(z<e) return {t:T_MTN,h:1.2+(Math.min(e-z,e))*.45+hh*1.2}; } /* 山脈の北側（z<-4）は、また平地・森・湖・丘 */
   const m=vnoise(x/8,z/8,2); if(m>.78) return {t:T_MTN,h:1.2+(m-.78)*18+hh};
   const l=vnoise(x/7,z/7,3); if(l>.8) return {t:T_RIVER,lake:1};
   const f=vnoise(x/5,z/5,4); return {t:T_GRASS,tree:(f>.62&&hh<.6)||hh<.07};
@@ -985,12 +985,12 @@ function genTile(x,z){ /* 64×64の外：東は海と島、南は平地・森・
 function genMap(){
   terr=new Uint8Array(W*H); isle=new Uint8Array(W*H); tree=new Uint8Array(W*H); mtnH=new Float32Array(W*H);
   const o=genOld();
-  const sx=S.sx||0;
-  for(let z=0;z<H;z++) for(let x=0;x<W;x++){ const i=idx(x,z), gx=x-sx;
-    if(gx>=0&&gx<64&&z<64){ const j=z*64+gx; terr[i]=o.terr[j]; isle[i]=o.isle[j]; tree[i]=o.tree[j]; mtnH[i]=o.mtnH[j]; }
-    else { const g=genTile(gx,z); terr[i]=g.t; isle[i]=g.isle?1:0; tree[i]=g.tree?1:0; mtnH[i]=g.h||0; } }
+  const sx=S.sx||0, sz=S.sz||0;
+  for(let z=0;z<H;z++) for(let x=0;x<W;x++){ const i=idx(x,z), gx=x-sx, gz=z-sz;
+    if(gx>=0&&gx<64&&gz>=0&&gz<64){ const j=gz*64+gx; terr[i]=o.terr[j]; isle[i]=o.isle[j]; tree[i]=o.tree[j]; mtnH[i]=o.mtnH[j]; }
+    else { const g=genTile(gx,gz); terr[i]=g.t; isle[i]=g.isle?1:0; tree[i]=g.tree?1:0; mtnH[i]=g.h||0; } }
 }
-function terrainAt(x,z){ if(inb(x,z)){ const i=idx(x,z); return {t:terr[i],isle:isle[i]}; } return genTile(x-(S.sx||0),z); }
+function terrainAt(x,z){ if(inb(x,z)){ const i=idx(x,z); return {t:terr[i],isle:isle[i]}; } return genTile(x-(S.sx||0),z-(S.sz||0)); }
 function loadGrid(){
   road=new Uint8Array(W*H); zone=new Uint8Array(W*H); pipe=new Uint8Array(W*H); rail=new Uint8Array(W*H); pole=new Uint8Array(W*H); occ=new Int32Array(W*H).fill(-1);
   if(S.rail&&S.rail.length===W*H) for(let i=0;i<W*H;i++) rail[i]=+S.rail[i];
@@ -1985,7 +1985,7 @@ function placeVillage(id,x,z,quiet){
 }
 
 /* ================= 土地を広げる ================= */
-function buyable(k){ if(S.own[k]) return false; const [ax,az]=aparse(k), wa=worldAX(ax); if(ax<0||az<0||wa<-MAXW||wa>=MAXA||az>=MAXA) return false; return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dz])=>S.own[akey(ax+dx,az+dz)]); }
+function buyable(k){ if(S.own[k]) return false; const [ax,az]=aparse(k), wa=worldAX(ax), wz2=worldAZ(az); if(ax<0||az<0||wa<-MAXW||wa>=MAXA||wz2<-MAXN||wz2>=MAXA) return false; return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dz])=>S.own[akey(ax+dx,az+dz)]); }
 function buyableList(){ const out=new Set(); Object.keys(S.own).forEach(k=>{ const [ax,az]=aparse(k); [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dz])=>{ const n=akey(ax+dx,az+dz); if(buyable(n)) out.add(n); }); });
   return [...out].sort((a,b)=>{ const [ax,az]=aparse(a),[bx,bz]=aparse(b); return (ax+az)-(bx+bz)||ax-bx; }); }
 function areaHasSea(k){ const [ax,az]=aparse(k); for(let z=az*AREA;z<(az+1)*AREA;z++) for(let x=ax*AREA;x<(ax+1)*AREA;x++) if(terrainAt(x,z).t===T_SEA) return true; return false; }
@@ -2047,8 +2047,8 @@ function migrateAuto(){ if(autoInfra()&&!S.autoInf){ S.autoInf=1; autoInfraAll()
 function migratePoles(){ if(S.poleVer>=2) return; const old=S.poleVer||0; S.poleVer=2; if(S.phase!=='town') return; const prev=[]; for(let i=0;i<W*H;i++) if(pole[i]){ prev.push({x:i%W,z:(i/W)|0}); pole[i]=0; } layPoles(prev); const rt=[]; for(let i=0;i<W*H;i++) if(road[i]&&road[i]!==3) rt.push({x:i%W,z:(i/W)|0}); const n=old<1?layPoles(rt).length:0; if(n) setTimeout(()=>toastAlert('⚡ 電気は電柱で送るしくみになったよ。いまある道路ぞいに電柱を立てておいたよ'),2000); }
 function setupWorld(){ syncShift(); W=S.W||64; H=S.H||64; allocSim(); genMap(); loadGrid(); resizeVisual(); migratePoles(); migrateVilPoles(); migrateAuto(); rebuildAll(); migrateSizes(); migrateClinic(); migratePorts(); rebuildAll(); ensureWest(); if(S.phase==='town') checkFishery(false); }
 /* 西のはしの区画を持っていたら、地図を東へ1区画ずらして、さらに西の土地を見えるようにする */
-const worldAX=ax=>ax-(S.sx||0)/AREA;
-function ensureWest(){ let n=0; while(n++<3 && Object.keys(S.own).some(k=>aparse(k)[0]===0 && worldAX(0)>-MAXW)) shiftWorld(); }
+const worldAX=ax=>ax-(S.sx||0)/AREA, worldAZ=az=>az-(S.sz||0)/AREA;
+function ensureWest(){ let n=0; while(n++<3 && Object.keys(S.own).some(k=>aparse(k)[0]===0 && worldAX(0)>-MAXW)) shiftWorld(); n=0; while(n++<3 && Object.keys(S.own).some(k=>aparse(k)[1]===0 && worldAZ(0)>-MAXN)) shiftWorldZ(); }
 function shiftWorld(){
   const D=AREA, oW=W, oR=road, oZ=zone, oP=pipe, oL=rail, oPo=pole;
   S.sx=(S.sx||0)+D; syncShift(); W+=D; S.W=W;
@@ -2061,6 +2061,22 @@ function shiftWorld(){
   if(S.entr) S.entr.x+=D;
   if(hiArea){ const [ax,az]=aparse(hiArea); hiArea=akey(ax+1,az); }
   view.tx+=D; cars.forEach(c=>{ c.on=false; }); if(gold){ gold.pos.x+=D; }
+  resizeVisual(); rebuildAll(); simulate(); save();
+}
+
+/* 北の土地を持っていたら、地図を南へ1区画ずらして、さらに北の土地を見えるようにする */
+function shiftWorldZ(){
+  const D=AREA, oR=road, oZ=zone, oP=pipe, oL=rail, oPo=pole, oH=H;
+  S.sz=(S.sz||0)+D; syncShift(); H+=D; S.H=H;
+  allocSim(); genMap();
+  road=new Uint8Array(W*H); zone=new Uint8Array(W*H); pipe=new Uint8Array(W*H); rail=new Uint8Array(W*H); pole=new Uint8Array(W*H); occ=new Int32Array(W*H).fill(-1);
+  for(let z=0;z<oH;z++) for(let x=0;x<W;x++){ const o=z*W+x, n=(z+D)*W+x; road[n]=oR[o]; zone[n]=oZ[o]; pipe[n]=oP[o]; rail[n]=oL?oL[o]:0; pole[n]=oPo?oPo[o]:0; }
+  S.blds.forEach(b=>{ b.z+=D; });
+  (S.debuffs||[]).forEach(d=>{ if(d.r) d.z+=D; });
+  const no={}; Object.keys(S.own).forEach(k=>{ const [ax,az]=aparse(k); no[akey(ax,az+1)]=1; }); S.own=no;
+  if(S.entr) S.entr.z+=D;
+  if(hiArea){ const [ax,az]=aparse(hiArea); hiArea=akey(ax,az+1); }
+  hintSpot=null; view.tz+=D; cars.forEach(c=>{ c.on=false; }); if(gold){ gold.pos.z+=D; }
   resizeVisual(); rebuildAll(); simulate(); save();
 }
 
@@ -2422,8 +2438,8 @@ function renderTab(){ tabBody.classList.toggle('compact',['svc','vbuild'].includ
     tabBody.innerHTML=`<div class="tools">${cards}</div><p class="hint">${tool&&SVM[tool]?`${SVM[tool].emoji}${SVM[tool].name}を建てる場所をタップしてね。緑の部分が、とどく範囲だよ。`:'施設をえらんで、道路のとなりのマスをタップすると建てられるよ。カギのついた施設は、問題に正解すると開放できるよ。'}</p>`;
   } else if(tab==='land'){
     const c=areaCost(), opts=buyableList();
-    tabBody.innerHTML=`<div class="areas">${opts.map(a=>{ const [ax,az]=aparse(a); return `<button class="tool" aria-pressed="${hiArea===a}" data-area="${a}"><span class="t"><span class="em">${ax*AREA>=W||az*AREA>=H?'🧭':'🗺'}</span>土地 ${worldAX(ax)>=0?worldAX(ax)+1:'西'+(-worldAX(ax))}-${az+1}</span><span class="s">${areaFeatures(a).join('・')}</span>${ax*AREA>=W||az*AREA>=H?'<span class="s">まだ地図の外（買うと地図が広がる）</span>':''}</button>`; }).join('')||'<p class="hint">広げられる土地はもうないよ。</p>'}</div>
-      <div class="row"><p class="hint">となりの土地を買うと、町を広げられるよ（転生しなくても使える）。東は海と島、南は平地・森・湖・丘、西は平地や森がずっと続いていて、土地は買うほど高くなる。いま${ownCount()}区画。</p>
+    tabBody.innerHTML=`<div class="areas">${opts.map(a=>{ const [ax,az]=aparse(a); return `<button class="tool" aria-pressed="${hiArea===a}" data-area="${a}"><span class="t"><span class="em">${ax*AREA>=W||az*AREA>=H?'🧭':'🗺'}</span>土地 ${worldAX(ax)>=0?worldAX(ax)+1:'西'+(-worldAX(ax))}-${worldAZ(az)>=0?worldAZ(az)+1:'北'+(-worldAZ(az))}</span><span class="s">${areaFeatures(a).join('・')}</span>${ax*AREA>=W||az*AREA>=H?'<span class="s">まだ地図の外（買うと地図が広がる）</span>':''}</button>`; }).join('')||'<p class="hint">広げられる土地はもうないよ。</p>'}</div>
+      <div class="row"><p class="hint">となりの土地を買うと、町を広げられるよ（転生しなくても使える）。東は海と島、南は平地・森・湖・丘、西は平地や森、北は山脈をこえた先にも土地がずっと続いていて、土地は買うほど高くなる。いま${ownCount()}区画。</p>
       ${hiArea?`<button class="big" data-buy>この土地を買う 💰${fmtN(c)}</button>`:`<span class="hint">土地をえらぶか、地図の黄色いわくをタップしてね。次の土地は💰${fmtN(c)}</span>`}</div>`;
   } else if(tab==='doze'){
     tool='doze'; tabBody.innerHTML=`<p class="hint" style="font-size:15px">ドラッグしたところの道路や建物をこわすよ。施設は建てたときの半分のお金がもどってくるよ。</p>`;
