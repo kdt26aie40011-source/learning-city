@@ -202,6 +202,19 @@ input,select,textarea{color:#1F2D3A; background:#fff}
 @media (prefers-reduced-motion: reduce){#gold{animation:none}}
 .pill.buff{background:var(--gold); color:#1F2D3A}
 .areas{display:flex; gap:6px; overflow-x:auto; padding:2px 2px 6px}
+#hudMore{display:none} #hudMore.bad{background:#FFE3E3}
+.sheetClose{display:none} #selChip{display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px; padding:2px 2px 4px} #selChip[hidden]{display:none}
+@media (max-width:640px){
+  #hudMore{display:inline-block}
+  .hud:not(.open) > *:not(#hMoney):not(#hudMore){display:none !important}
+  .hud.open{background:rgba(255,255,255,.94); border:2px solid var(--line); border-radius:14px; padding:6px; z-index:20}
+  .hud.open #hudMore{order:-1}
+  .hud.open #hMoney{order:-2}
+  #sheet:not(.open) #tabBody{display:none}
+  #sheet:not(.open) .tabs{margin-bottom:0}
+  #sheet.open .sheetClose{display:inline-block; background:var(--chip); border-color:var(--line)}
+  #sheet{padding:5px 6px}
+}
 @media (max-width:640px){ .name{display:none} .pill{font-size:12px; padding:0 6px} .pill.money{font-size:13px} .side{top:auto; bottom:220px; width:min(230px,calc(100% - 16px))} .views{top:auto; bottom:220px} #info{bottom:300px} .dbar i{height:40px} }
 </style>
 </head>
@@ -240,6 +253,7 @@ input,select,textarea{color:#1F2D3A; background:#fff}
     <button class="ib" id="achBtn" aria-label="実績">🏆 0</button>
     <button class="ib" id="helpBtn" aria-label="あそびかた">❓ あそびかた</button>
     <button class="ib" id="soundBtn" aria-label="音をけす">🔊</button>
+    <button class="ib" id="hudMore" aria-expanded="false" aria-label="ほかの情報を見る">📊 じょうほう ▼</button>
   </div>
   <div class="side">
     <div class="demand" aria-label="需要">
@@ -273,7 +287,9 @@ input,select,textarea{color:#1F2D3A; background:#fff}
       <button role="tab" data-tab="doze" aria-selected="false">🧹 こわす</button>
       <button role="tab" data-tab="study" aria-selected="false">🔬 けんきゅう</button>
       <button role="tab" data-tab="move" aria-selected="false">🚚 転生</button>
+      <button class="sheetClose" aria-label="パネルをとじる">▼ とじる</button>
     </div>
+    <div id="selChip" hidden></div>
     <div id="tabBody"></div>
   </section>
   <div id="quiz" class="modal" hidden></div>
@@ -671,7 +687,7 @@ const SV=[
   {id:'airwatch',name:'大気観測所',    emoji:'📡', cost:2500, up:.50, desc:'空気のよごれをはかり、工場に注意報を出してスモッグをへらす', un:{esc:true,t:'ea',n:4}, resp:'🌫光化学スモッグ'},
   {id:'cyber',  name:'サイバー対策センター', emoji:'🖥', cost:3500, up:.70, desc:'ネットの犯罪を見はり、お店のシステムを守る', un:{esc:true,t:'so',n:4}, resp:'💻サイバー犯罪'},
   {id:'station',name:'駅',             emoji:'🚉', cost:3000, up:.60, cov:['train',6], place:'rail', fpw:4, fph:2, desc:'横4×縦2マス。線路のとなりに。線路でつながった駅が2つ以上あると電車が走り、まわりの渋滞がへって住みやすくなる', un:{t:'tr',n:4,rp:60}},
-  {id:'plot',   name:'駐車場',         emoji:'🅿️', cost:400, up:.04, desc:'1マスの駐車場。毎秒かせぐ。となりに並べると大きな駐車場になり、1マスあたりのかせぎがふえる（最大+60%）。人口50人につき1マス分まで置ける。人口が多い町ほど1マスのかせぎが大きい', un:{t:'tr',n:4,rp:40}},
+  {id:'plot',   name:'駐車場',         emoji:'🅿️', cost:400, up:.04, desc:'1マスの駐車場。毎秒かせぐ。となりに並べると大きな駐車場になり、1マスあたりのかせぎがふえる（最大+60%）。人口50人につき1マス分まで置ける。路上駐車がへるので、まわり2マスの道路がほんの少しすく。人口が多い町ほど1マスのかせぎが大きい', un:{t:'tr',n:4,rp:40}},
   {id:'garage', name:'立体駐車場',     emoji:'🏢', cost:20000, up:.60, fp:3, cov:['metro',3], desc:'3×3マスの立体駐車場。ふつうの駐車場1マスの40倍かせぎ、まわり3マスの渋滞もへらす。駐車場9マス分と数える（人口50人につき1マス分まで）', un:{t:'tr',n:8,rp:120}},
   {id:'metro',  name:'地下鉄の駅',     emoji:'🚇', cost:3500, up:.80, cov:['metro',5], desc:'まわりの交通じゅうたいをへらす', un:{t:'tr',n:4,rp:80}},
   {id:'dam',    name:'水力発電ダム',   emoji:'🌊', cost:6000, up:1.0, pow:140, wat:30, prad:10, wrad:3, place:'river', desc:'川のとなりに。電気と水をたっぷり', un:{t:'wa',n:6,rp:70}},
@@ -681,6 +697,7 @@ const SV=[
   {id:'amuse',  name:'遊園地',         emoji:'🎡', cost:20000, up:2.0, tour:30, fp:2, desc:'2×2マス。観覧車やジェットコースターで、観光客がたくさん来る', un:{perm:true,pts:8,t:'tr',n:6,rp:120}},
   {id:'stadium',name:'スタジアム',     emoji:'🏟', cost:50000, up:3.0, tour:60, fp:2, desc:'2×2マス。スポーツの試合やコンサートで、大きくかせぐ', un:{perm:true,pts:16,t:'so',n:10,rp:200}},
   {id:'resort', name:'海辺のリゾート', emoji:'🏖', cost:6000, up:.80, tour:9, place:'beach', desc:'砂浜や島に。観光客でかせぐ', un:{t:'ev',n:6,rp:90}},
+  {id:'onsen',  name:'温泉旅館',       emoji:'♨️', cost:6000, up:.60, tour:12, cov:['onsen',10], fpw:2, fph:1, place:'mountain', desc:'横2マス。山のとなりに。温泉の観光客でかせぎ、まわり10マスの住民の不満をへらす。そのかわり、まわりの道路が観光客の車で混みやすくなる', un:{t:'ea',n:5,rp:70}},
   {id:'ropeway',name:'展望ロープウェイ',emoji:'🚡', cost:5000, up:.60, tour:7, place:'mountain', desc:'山のとなりに。観光客でかせぐ', un:{t:'ea',n:6,rp:90}},
   {id:'museum', name:'科学館',         emoji:'🔬', cost:4000, up:.60, quiz:.3, desc:'問題のほうしゅう+30%', un:{t:'any',n:20,rp:90}},
   {id:'univ',   name:'大学',           emoji:'🎓', cost:8000, up:1.2, cov:['school',12], quiz:.3, desc:'広い範囲の教育と、問題のほうしゅう+30%', un:{t:'any',n:32,rp:130}},
@@ -1078,7 +1095,7 @@ function villageSim(){
 }
 let powCov, poleP, watCov, sewCov, pipeW, pipeS, unlW, unlS, radW, radS, pipeUW, pipeUS;
 function allocSim(){ const U=()=>new Uint8Array(W*H);
-  connected=U(); nearRoad=U(); cov={park:U(),fire:U(),health:U(),police:U(),school:U(),metro:U(),levee:U(),train:U(),tsunami:U(),sabo:U(),cool:U(),recycle:U()};
+  connected=U(); nearRoad=U(); cov={onsen:U(),park:U(),fire:U(),health:U(),police:U(),school:U(),metro:U(),levee:U(),train:U(),tsunami:U(),sabo:U(),cool:U(),recycle:U()};
   pollution=new Float32Array(W*H); traffic=new Float32Array(W*H); powCov=U(); poleP=U(); watCov=U(); sewCov=U(); pipeW=U(); pipeS=U(); unlW=U(); unlS=U(); radW=U(); radS=U(); pipeUW=U(); pipeUS=U(); netDirty=true; }
 const WATER_SRC=['tank','dam'], SEW_SRC=['septic'];
 /* 🛠 チート用のつまみ（チートを使わないときは何もしない） */
@@ -1290,6 +1307,10 @@ function simulate(){
   if(hwN){ const relief=Math.min(.35,hwN*.006); for(let i=0;i<W*H;i++) if(road[i]&&road[i]!==3) traffic[i]*=1-relief;
     for(let i=0;i<W*H;i++) if(road[i]===3){ if(!connected[i]){ traffic[i]=0; continue; } const L=laneN[i]; traffic[i]=L>=2?hwLoad/(1+.25*(L-1)):hwLoad; hwyInc+=.45*(L>=2?1:.6)*(.5+Math.min(2,pop/1000)); }
   }
+  /* ♨️ 温泉旅館：観光客の車で、まわりの道路が混む */
+  for(const b of S.blds) if(b.k==='onsen') area(...fpCenter(b),5,(i,d)=>{ if(road[i]&&road[i]!==3) traffic[i]+=.35*(1-d*.6); });
+  /* 🅿️ 駐車場：路上駐車がへって、まわり2マスの道路がほんの少しすく（重ねても最大2割） */
+  { const pk=new Float32Array(W*H).fill(1); for(const b of S.blds) if(b.k==='plot') area(b.x,b.z,2,i=>{ pk[i]=Math.max(.8,pk[i]*.96); }); for(let i=0;i<W*H;i++) if(road[i]&&pk[i]<1) traffic[i]*=pk[i]; }
   for(let i=0;i<W*H;i++) if(road[i]){ traffic[i]*=(cov.metro[i]?.45:1)*(cov.train[i]?DELAY_TRAFFIC[delayLv()]:1)*(.6+.6*daylight()); traffic[i]=Math.min(1.5,traffic[i]); }
   /* 1車線の高速道路で渋滞が起きると、ふつうの道路の渋滞の1.5倍、住民の不満がたまる */
   if(hw1){ let js=0; for(let i=0;i<W*H;i++) if(road[i]===3&&connected[i]&&laneN[i]<2) js+=Math.max(0,traffic[i]-.6); hwyPen=Math.min(40,(js/hwN)*30*1.5*(EASY()?.5:ADULT()?1:.8)); }
@@ -1311,7 +1332,7 @@ function simulate(){
     let h=b.k==='R'?55:60;
     if(!nearRoad[i]) h-=30*sc;
     if(!b.pw) h-=30*sc; if(!b.wt) h-=(b.k==='R'?30:20)*sc; if(!b.sw) h-=(b.k==='R'?14:b.k==='C'?10:6)*sc;
-    if(b.k==='R'){ h+=(cov.fire[i]?7:0)+(cov.police[i]?7:0)+(cov.health[i]?7:0)+(cov.school[i]?8:0)+(cov.park[i]?10:0); h-=pollution[i]*40*sc; h-=jam*30*sc; }
+    if(b.k==='R'){ h+=(cov.fire[i]?7:0)+(cov.police[i]?7:0)+(cov.health[i]?7:0)+(cov.school[i]?8:0)+(cov.park[i]?10:0)+(cov.onsen[i]?12:0); h-=pollution[i]*40*sc; h-=jam*30*sc; }
     else if(b.k==='C'){ h+=(cov.fire[i]?6:0)+(cov.police[i]?8:0)+(cov.park[i]?5:0); h-=pollution[i]*20*sc; h-=jam*35*sc; if(pop<10) h-=10*sc; }
     else { h+=(cov.fire[i]?10:0)+(cov.police[i]?5:0); h-=jam*35*sc; }
     if(cov.train[i]&&b.k!=='I'){ const dl=delayLv(); h+=dl?-DELAY_UNREST[dl]:5; }
@@ -1627,6 +1648,10 @@ function svcMesh(b){
       break; }
     case 'old_port_unused': g.add(box(.9,.1,.9,0x9AA0A8)); g.add(box(.08,1.1,.08,0xE5484D,.25,.1,.25)); { const arm=box(.6,.06,.06,0xE5484D,0,1.1,.25); arm.position.x=0; g.add(arm); } g.add(box(.3,.22,.22,0x3A86FF,-.2,.1,-.2)); g.add(box(.3,.22,.22,0xFFC93C,-.2,.32,-.2)); break;
     case 'resort': g.add(box(.5,.9,.4,0xFFF3E0,-.15,0,-.2)); for(const [x,z,c] of [[.25,.15,0xE5484D],[.15,.32,0x3A86FF]]){ g.add(cyl(.015,.3,0xffffff,x,0,z,6)); const u=new THREE.Mesh(new THREE.ConeGeometry(.16,.1,8),M(c)); u.position.set(x,.34,z); g.add(u); } break;
+    case 'onsen': { g.add(box(1.9,.04,.9,0xBFA27A)); g.add(box(1.2,.55,.7,0x8B5A3C,-.3,0,-.05)); g.add(box(1.35,.12,.85,0x3A3F46,-.3,.55,-.05)); g.add(box(1.0,.1,.6,0x3A3F46,-.3,.67,-.05));
+      g.add(box(.08,.3,.08,0xE5484D,-.75,.1,.36)); g.add(box(.5,.06,.5,0x6FB7E6,.62,.02,.05)); g.add(box(.56,.04,.56,0x9AA0A8,.62,0,.05));
+      const st=[]; for(let k=0;k<3;k++){ const p=box(.12,.12,.12,0xFFFFFF,.5+k*.12,.15,.0+k*.06); p.material=p.material.clone(); p.material.transparent=true; p.material.opacity=.6; g.add(p); st.push(p); }
+      anim.push(dt=>st.forEach((p,k)=>{ p.position.y+=dt*.25; if(p.position.y>.9) p.position.y=.15+k*.05; p.material.opacity=Math.max(0,.7-(p.position.y-.15)); })); break; }
     case 'ropeway': g.add(box(.5,.4,.5,0xD9B88A)); g.add(box(.06,1.3,.06,0x5A6B7A,.3,0,.3)); { const gd=box(.18,.16,.14,0xE5484D,0,0,0); gd.position.set(.1,1.0,.1); g.add(gd); let t=0; anim.push(dt=>{ t+=dt; gd.position.y=.9+Math.sin(t)*.15; }); } break;
     case 'museum': g.add(box(.8,.45,.7,0xE6EEF5)); { const d=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8,0,Math.PI*2,0,Math.PI/2),M(0x9FB3C8)); d.position.y=.45; g.add(d); } break;
     case 'univ': g.add(box(.88,.7,.7,0xD9B88A)); g.add(box(.3,1.1,.3,0xD9B88A,0,0,-.15)); { const r=new THREE.Mesh(new THREE.ConeGeometry(.24,.3,4),M(0x6D7FA8)); r.rotation.y=Math.PI/4; r.position.set(0,1.25,-.15); g.add(r); } break;
@@ -2266,6 +2291,9 @@ function renderHud(){ syncPhaseTabs();
   $('#hSew').hidden=vil;
   $('#hCrime').hidden=vil||!J; $('#hCrime').textContent=`🚨 犯罪${Math.round(s.crime*100)}%`; $('#hCrime').classList.toggle('bad',s.crime>.3);
   $('#hRp').textContent=`🔬 ${fmtN(S.rp)}`;
+  { /* スマホ：お金以外は「じょうほう」ボタンにまとめる。悪い数字があれば⚠の数を出す */
+    const nb=[...document.querySelectorAll('.hud .pill.bad')].filter(e=>!e.hidden&&e.id!=='hMoney').length, op=document.querySelector('.hud').classList.contains('open');
+    $('#hudMore').textContent=op?'📊 とじる ▲':`📊 じょうほう${nb?` ⚠${nb}`:''} ▼`; $('#hudMore').classList.toggle('bad',!op&&nb>0); }
   const pm=pendingMedals(), qpct=Math.max(0,Math.min(100,(S.taxTotal-quotaAt(pm))/(nextQuota()-quotaAt(pm))*100));
   $('#hMed').innerHTML=`🏅 ${S.medals}${pm?`<small>＋${pm}</small>`:''}<span class="gauge"><i style="width:${qpct.toFixed(1)}%"></i></span><small>${Math.floor(qpct)}%</small><span class="qm" aria-hidden="true">?</span>`;
   { const mp=document.getElementById('medPop'); if(mp&&!mp.hidden) renderMedPop(); const up=document.getElementById('mulPop'); if(up&&!up.hidden) renderMulPop(); }
@@ -2387,9 +2415,20 @@ function lookAct(a,step){
   else if(a==='wide'){ const [cx,cz]=townCenter(); view.tx=wx(cx); view.tz=wz(cz); view.dist=S.phase==='village'?28:Math.min(80,30+Math.sqrt(Object.keys(S.own||{}).length)*14); }
 }
 let lookHold=null;
-function setTab(t){ { const d=document.getElementById('toolDetail'); if(d) d.hidden=true; } tab=t; syncPhaseTabs(); document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.tab===t)));
+function setTab(t){ sheetOpen=true; { const d=document.getElementById('toolDetail'); if(d) d.hidden=true; } tab=t; syncPhaseTabs(); document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.tab===t)));
   tool = t==='road'?'road': t==='doze'?'doze': t==='vbuild'?'v:vhouse': t==='zone'?'R': null; hoverT=null; infoEl.hidden=true; if(t!=='land'){ hiArea=null; groundDirty=true; } drawPreview(); renderTab(); }
-document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{ sfx.click(); setTab(b.dataset.tab); }));
+/* 📱 スマホ：下のパネルはふだんタブ名だけ。タブを押すと開き、選んだ道具はとじても続く */
+const isMob=()=>innerWidth<=640; var sheetOpen=false;
+function toolName(t){ if(!t) return ''; if(t.startsWith('v:')){ const v=VBM[t.slice(2)]; return v?v.emoji+' '+v.name:''; } if(SVM[t]) return SVM[t].emoji+' '+SVM[t].name;
+  return {road:'🛣 道路',pipe:'🚰 上下水道管',pole:'⚡ 電柱',hwy:'🛣 高速道路',doze:'🧹 こわす',R:'🏠 住宅区画',C:'🏪 商業区画',I:'🏭 工業区画',unzone:'🧽 区画をけす'}[t]||''; }
+function syncSheet(){ const sh=$('#sheet'); if(!sh) return; const m=isMob(); sh.classList.toggle('open',!m||sheetOpen); const c=$('#selChip'), n=toolName(tool); c.hidden=!(m&&!sheetOpen&&n);
+  if(!c.hidden) c.innerHTML=`<span>選び中：<b>${n}</b></span><button class="mini" data-unsel aria-label="選ぶのをやめる">✕ やめる</button>`; setTimeout(layoutSide,0); }
+document.querySelectorAll('.tabs button[data-tab]').forEach(b=>b.addEventListener('click',()=>{ sfx.click();
+  if(isMob()){ if(b.dataset.tab===tab){ sheetOpen=!sheetOpen; syncSheet(); return; } sheetOpen=true; }
+  setTab(b.dataset.tab); syncSheet(); }));
+document.querySelector('.sheetClose').addEventListener('click',()=>{ sfx.click(); sheetOpen=false; syncSheet(); });
+$('#selChip').addEventListener('click',e=>{ if(e.target.closest('[data-unsel]')){ sfx.click(); tool=null; hintSpot=null; drawPreview(); renderTab(); syncSheet(); } });
+addEventListener('resize',()=>syncSheet());
 tabBody.addEventListener('pointerdown',e=>{ const b=e.target.closest('[data-look]'); if(!b||!b.dataset.look) return; e.preventDefault(); sfx.click(); const a=b.dataset.look; lookAct(a);
   clearInterval(lookHold); if(['up','down','left','right','in','out'].includes(a)){ let n=0; lookHold=setInterval(()=>{ n++; if(n>3) lookAct(a,.35); },60); } });
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>tabBody.addEventListener(ev,()=>{ clearInterval(lookHold); lookHold=null; }));
@@ -2403,7 +2442,9 @@ const topicHi=t=>t==='any'?Object.values(S.correctHi||{}).reduce((a,b)=>a+b,0):(
 const canUnlock=u=>!u.sea&&(u.hi?topicHi(u.t):topicCount(u.t))>=u.n&&S.rp>=unlockRp(u);
 const reqText=u=>u.sea?'🌊 海に面した土地を手に入れると、自動で使えるようになる':u.hi?`⭐ ${u.t==='any'?'どの分野でも':THEME[u.t].emoji+THEME[u.t].name+'の'}むずかしい問題（${hiName()}）を${u.n}問正解（いま${topicHi(u.t)}）＋🔬${unlockRp(u)}${hiAvail()?'':'　※転生してレベルが上がると出るようになるよ'}`:`${u.t==='any'?'どの分野でも':THEME[u.t].emoji+THEME[u.t].name+'の'}問題を${u.n}問正解（いま${topicCount(u.t)}）＋🔬${unlockRp(u)}${u.esc?'（🛡対策施設は開放するたびに🔬が高くなる）':''}`;
 const recId=()=>rec&&rec.id;
-function renderTab(){ tabBody.classList.toggle('compact',['svc','vbuild'].includes(tab));
+function renderTab(){ setTimeout(()=>{ if(typeof syncSheet==='function') syncSheet(); },0);
+  renderTab0(); }
+function renderTab0(){ tabBody.classList.toggle('compact',['svc','vbuild'].includes(tab));
   if(tab==='vbuild'){
     const cards=sortOpenFirst(VB).map(v=>{
       if(!isOpen(v.id)){ const ok=canUnlock(v.un); return `<div class="tool locked"><span class="t"><span class="em">🔒</span>${v.name}</span><span class="s">${v.desc}</span><span class="s">${reqText(v.un)}</span><button class="mini" data-unlock="${v.id}" ${ok?'':'disabled'}>かいほうする</button></div>`; }
@@ -2582,6 +2623,7 @@ function renderMulPop(){
     <p class="hint" style="margin:4px 0 0">ここに、まんぞく度・生産性・昼夜・イベントなど町のようすによる変化がさらにかかるよ。</p>
     <div class="row"><button class="btn" data-mulclose>とじる</button></div>`;
 }
+$('#hudMore').addEventListener('click',()=>{ sfx.click(); const h=document.querySelector('.hud'), o=!h.classList.contains('open'); h.classList.toggle('open',o); $('#hudMore').setAttribute('aria-expanded',String(o)); renderHud(); setTimeout(layoutSide,0); });
 $('#hMoney').addEventListener('click',()=>{ sfx.click(); if(mulPop.hidden){ renderMulPop(); mulPop.hidden=false; } else mulPop.hidden=true; });
 mulPop.addEventListener('click',e=>{ if(e.target.closest('[data-mulclose]')){ sfx.click(); mulPop.hidden=true; } });
 /* ================= 💡 ほんとうの話（豆知識） =================
@@ -2635,6 +2677,7 @@ const TRIVIA={
   amuse:['🎡','観覧車は、ゆっくり回ることで、乗り降りしやすくしているんだって。止まらずに回っていても乗れるのはそのためだよ。'],
   stadium:['🏟','大きなスタジアムの屋根や照明には、たくさんの電気が使われる。屋根に太陽光パネルをのせているスタジアムもあるよ。'],
   resort:['🏖','砂浜の砂は、川が山からけずって運んできた石や岩が、長い時間をかけて細かくなったものなんだって。'],
+  onsen:['♨️','日本は火山が多いので、地下の熱であたためられた温泉があちこちにわいているよ。昔から、湯につかって体を休める「湯治」が親しまれてきたんだ。'],
   ropeway:['🚡','ロープウェイは、太いワイヤー（ロープ）でゴンドラを引っぱって動かしているよ。急な山でものぼれるんだ。'],
   museum:['🔬','科学館のプラネタリウムでは、ドームの天井に星を映して、本物の夜空のように見せているよ。'],
   univ:['🎓','大学では、まだだれも知らないことを調べる「研究」をしているよ。新しい発見から、新しい道具や薬が生まれるんだ。'],
@@ -3138,6 +3181,7 @@ function loop(now){
 window.addEventListener('beforeunload',()=>{ if(S.mode&&!resetting) save(); });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&S.mode&&!resetting) save(); });
 ['#hWat','#hSew'].forEach(q=>{ const el=$(q); el.style.cursor='pointer'; el.addEventListener('click',()=>{ if(el.title) toast(el.title); }); });
+sheetOpen=false; syncSheet();
 requestAnimationFrame(loop);
 window.__rc={S:()=>S, stat:()=>stat, simulate, setTool:t=>{tool=t;}, drag:(a,b)=>applyDrag(a,b), place:(id,x,z)=>placeService(id,x,z), vplace:(id,x,z)=>placeVillage(id,x,z), town:()=>becomeTown(), openQuiz, curQ:()=>curQ, answer, rebirth, buy:a=>buyArea(a), dis:(t)=>runEvent(t||['fire','quake','typhoon'][Math.floor(Math.random()*3)]), rec:()=>computeRec(), auto:()=>{ rec=computeRec(); autoBuild(); }, near:()=>nearRoad, terr:()=>terr, gold:(r)=>spawnGold(r), goldClick:()=>goldEl.click(), cov:()=>({powCov,watCov,sewCov,pipeW,pipeS}), eff:(k,x,z)=>plantEff({k,x,z}), debuff:t=>spawnDebuff(t)};
 /* =====================================================================
