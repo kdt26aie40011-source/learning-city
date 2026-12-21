@@ -76,6 +76,10 @@ input,select,textarea{color:#1F2D3A; background:#fff}
 #rec .gnum{font-size:11px; color:#5A6068}
 #rec b{display:block; font-size:14px}
 #rec .row{margin-top:4px}
+#rec .recHead{display:flex; align-items:center; justify-content:space-between; gap:6px}
+#rec .recTog{background:none; border:1px solid #D9DEE5; border-radius:8px; font-size:11px; padding:1px 6px; cursor:pointer; color:#5A6068; white-space:nowrap}
+#rec.min{padding:3px 6px}
+#rec.min .recTog{border:none; font-size:13px; font-weight:700; color:inherit; padding:2px 2px; width:100%; text-align:left}
 .lookpad{display:flex; flex-wrap:wrap; gap:14px; align-items:center;}
 .lkgrid{display:grid; grid-template-columns:repeat(3,48px); grid-template-rows:repeat(3,44px); gap:4px;}
 .lkcol{display:flex; flex-direction:column; gap:6px;}
@@ -156,6 +160,19 @@ input,select,textarea{color:#1F2D3A; background:#fff}
 #achPanel .ach.ok{background:#FFF6D6; border-color:#F5B700; opacity:1;}
 #achPanel .ach b{display:block; font-size:13px;}
 #achPanel .pbar{height:6px; border-radius:4px; background:#E2E6EA; overflow:hidden; margin-top:4px;} #achPanel .pbar i{display:block; height:100%; background:#1FA89A;}
+#tutSpot{position:absolute; z-index:70; border-radius:12px; pointer-events:none; box-shadow:0 0 0 200vmax rgba(12,22,40,.55); outline:3px solid #FFD24A; outline-offset:2px; transition:left .25s,top .25s,width .25s,height .25s; animation:tutPulse 1.4s ease-in-out infinite;}
+#tutSpot.center{outline:none; animation:none; width:0!important; height:0!important;}
+@keyframes tutPulse{0%,100%{outline-color:#FFD24A}50%{outline-color:#FFF3B8}}
+#tutBox{position:absolute; z-index:71; width:min(320px,calc(100% - 20px)); background:var(--panel); border:2px solid #FFD24A; border-radius:14px; padding:10px 12px; box-shadow:0 6px 24px rgba(0,0,0,.25); font-size:15px; line-height:1.55;}
+#tutBox h3{margin:0 0 4px; font-size:16px;}
+#tutBox .tutAct{background:#FFF6D6; border-radius:8px; padding:4px 8px; margin-top:6px; font-size:13px;}
+#tutBox .row{display:flex; gap:6px; justify-content:space-between; align-items:center; margin-top:8px;}
+#tutBox .step{font-size:12px; color:#6B7686;}
+#tutBox .skip{background:none; border:none; color:#6B7686; text-decoration:underline; font-size:12px; cursor:pointer; padding:2px;}
+#tutTip{position:absolute; z-index:58; left:50%; transform:translateX(-50%); bottom:calc(var(--sheetH,200px) + 12px); width:min(380px,calc(100% - 20px)); background:var(--panel); border:2px solid #7CC4F2; border-radius:14px; padding:10px 12px; box-shadow:0 6px 20px rgba(0,0,0,.2); font-size:14px; line-height:1.55;}
+#tutTip b.tt{display:block; font-size:15px; margin-bottom:2px;}
+#tutTip .row{display:flex; justify-content:flex-end; margin-top:6px;}
+#help .tutBtns{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0;}
 #help{z-index:62; width:min(680px,calc(100% - 16px));}
 #help details{border-top:1px solid var(--line); padding:6px 0;}
 #help summary{cursor:pointer; font-weight:700; font-size:15px; padding:4px 0;}
@@ -296,6 +313,7 @@ body.compact #sheet{padding:5px 6px}
   <div id="setup" class="modal" hidden></div>
   <div id="limbo" hidden></div>
   <div id="help" class="modal" hidden></div>
+  <div id="tutSpot" hidden></div><div id="tutBox" hidden></div><div id="tutTip" hidden></div>
   <div id="medPop" hidden></div>
   <div id="mulPop" hidden></div>
   <div id="achPanel" class="modal" hidden></div>
@@ -596,7 +614,7 @@ const QS=[
 {t:'ev',lv:1,e:'♻️',q:'3Rの「リデュース」とは？',a:'ごみになるものを、はじめからへらすこと',n:'使い終わったものを、資源にもどして作り直すこと',w:['ものをたくさん買うこと','ごみを全部燃やすこと'],ex:'つめかえ用を買う、マイバッグを使うなどがリデュース。3Rの中でいちばん大切とされるよ。',nx:'資源にもどして作り直すのは「リサイクル」だよ。'},
 {t:'ev',lv:1,e:'🦋',q:'アゲハのよう虫が食べる葉は？',a:'ミカンやサンショウの葉',n:'キャベツの葉',w:['イネの葉','マツやスギなどの細い葉'],ex:'アゲハはミカンのなかまの葉にたまごをうむよ。',nx:'キャベツの葉を食べるのはモンシロチョウのよう虫だよ。'},
 {t:'ev',lv:1,e:'🌿',q:'ゴーヤなどを窓の外に育てる「緑のカーテン」の効果は？',a:'日光をさえぎって、部屋をすずしくする',n:'屋根に落ちた雨水を、たくさん集める',w:['葉で発電して、電気をつくる','においで、虫を家に入れなくする'],ex:'葉が日光をさえぎり、葉から出る水分でまわりもすずしくなる。エアコンの電気の節約になるよ。',nx:'雨水を集めるのは雨水タンクの仕事。緑のカーテンは日かげをつくるよ。'},
-{t:'ev',lv:1,e:'🐟',q:'メダカのおすとめすを見分けるには、体のどこを見るとよい？',a:'せびれとしりびれの形',n:'体の色',w:['目の大きさや、口の向き','口の向き'],ex:'おすはせびれに切れこみがあり、しりびれが平行四辺形に近い形をしているよ。',nx:'体の色では、おすとめすは見分けにくいよ。'},
+{t:'ev',lv:1,e:'🐟',q:'メダカのおすとめすを見分けるには、体のどこを見るとよい？',a:'せびれとしりびれの形',n:'体の色',w:['目の大きさや、口の向き','しっぽの長さ'],ex:'おすはせびれに切れこみがあり、しりびれが平行四辺形に近い形をしているよ。',nx:'体の色では、おすとめすは見分けにくいよ。'},
 {t:'bo',lv:1,e:'🎒',q:'ひなんするときの持ち出し品として、ふさわしいものは？',a:'飲み水・懐中電灯・救急セット',n:'服をいっぱいにつめた大きなスーツケース',w:['テレビ','金魚ばち'],ex:'両手が使えるリュックに、水・明かり・薬など命を守るものを入れておこう。',nx:'重くて大きい荷物は、にげるときにじゃまになるよ。'},
 {t:'bo',lv:1,e:'🌀',q:'台風が近づいているとき、家でしておくとよいことは？',a:'飛ばされそうなものを家の中に入れる',n:'窓を開けて風を通しておく',w:['海のようすを見に行く','外に出て、かさをさして風の強さを調べる'],ex:'植木ばちや物ほしざおが飛ぶと、窓をわったり人にけがをさせたりするよ。',nx:'窓を開けると強い風や雨が家の中に入ってきてしまうよ。'},
 {t:'bo',lv:1,e:'😷',q:'火事のけむりから身を守るにげ方は？',a:'ハンカチで口をおさえ、低いしせいでにげる',n:'立ったまま急いで走ってにげる',w:['けむりの多い方へ進む','その場でじっとして、けむりが消えるのを待つ'],ex:'けむりは上にたまる。ゆかに近いほうが、すえる空気が多いんだ。',nx:'立つと、上にたまったけむりをすいこんでしまうよ。'},
@@ -1460,7 +1478,7 @@ function debuffTick(){
   if(DISASTERS.includes(t)&&(has('bousai')||has('kishodai')||has('bousaicmd'))){ const z=rollSz(); S.pendingEv={type:t,t:10,sz:z}; sfx.alarm(); toastAlert(`${has('bousai')?'🆘 防災センター':'🌡 気象台'}より：まもなく${szTag(z)}${EV_NAME[t]}がおきそうです！ そなえよう`); return; }
   runEvent(t);
 }
-function runEvent(t,sz){ sz=sz||rollSz();
+function runEvent(t,sz){ sz=sz||rollSz(); setTimeout(()=>tipShow(DISASTERS.includes(t)?'disaster':t==='blackout'?'blackout':'trouble'),900);
   if(DISASTERS.includes(t)) runDisaster(t,sz);
   else if(t==='pest') spawnPest(sz);
   else if(GLOBAL_EV.includes(t)) spawnGlobal(t,sz);
@@ -1588,11 +1606,10 @@ function simulate(){
   let hs=0,hn=0,income=0,trSum=0,trN=0,uh=0;
   for(const b of S.blds){ if(!(b.k in ZB)) continue; b.inc=0; const i=idx(b.x,b.z), s=zst(b), tr=near(b), jam=Math.max(0,tr-.6); b.tr=tr; trSum+=Math.min(1,jam/.9); trN++;
     let h=b.k==='R'?55:60;
-    if(!nearRoad[i]) h-=30*sc;
-    if(!b.pw) h-=30*sc; if(!b.wt) h-=(b.k==='R'?30:20)*sc; if(!b.sw) h-=(b.k==='R'?14:b.k==='C'?10:6)*sc;
-    if(b.k==='R'){ h+=(cov.fire[i]?7:0)+(cov.police[i]?7:0)+(cov.health[i]?7:0)+(cov.school[i]?8:0)+(cov.park[i]?10:0)+(cov.onsen[i]?12:0); h-=pollution[i]*40*sc; h-=jam*30*sc; }
-    else if(b.k==='C'){ h+=(cov.fire[i]?6:0)+(cov.police[i]?8:0)+(cov.park[i]?5:0); h-=pollution[i]*20*sc; h-=jam*35*sc; if(pop<10) h-=10*sc; }
-    else { h+=(cov.fire[i]?10:0)+(cov.police[i]?5:0); h-=jam*35*sc; }
+    if(!b.pw) h-=36*sc; if(!b.wt) h-=(b.k==='R'?36:24)*sc; if(!b.sw) h-=(b.k==='R'?18:b.k==='C'?13:8)*sc; /* 道路の減点をなくした分、電気・水・下水の不足を少し重くした */
+    if(b.k==='R'){ h+=(cov.fire[i]?7:0)+(cov.police[i]?7:0)+(cov.health[i]?7:0)+(cov.school[i]?8:0)+(cov.park[i]?10:0)+(cov.onsen[i]?12:0); h-=pollution[i]*45*sc; h-=jam*35*sc; }
+    else if(b.k==='C'){ h+=(cov.fire[i]?6:0)+(cov.police[i]?8:0)+(cov.park[i]?5:0); h-=pollution[i]*24*sc; h-=jam*40*sc; if(pop<10) h-=10*sc; }
+    else { h+=(cov.fire[i]?10:0)+(cov.police[i]?5:0); h-=jam*40*sc; }
     if(cov.train[i]&&b.k!=='I'){ const dl=delayLv(); h+=dl?-DELAY_UNREST[dl]:5; }
     if(b.k==='R'&&debuffOf('heatwave')&&!cov.cool[i]) h-=15*sc;
     if(J && b.k!=='I'){ if(!cov.police[i]) h-=8; if(crime>.3) h-=6; h-=dirty*8; }
@@ -2403,6 +2420,7 @@ function becomeTown(){
   S.money+=2500;
   rebuildAll(); simulate(); save(); renderHud(); setTab('road');
   tween(1.6,k=>{ view.dist=16+(34-16)*k; });
+  if(!(S.tut&&S.tut.town)) setTimeout(()=>tutStart('town'),2600);
   sfx.unlock();
   toast('村が町になった！ お祝いに💰2500。ここからは道路・水道管（上下水道）・電柱（電気）をのばして町を広げよう。まずは🚽浄化槽で下水を処理しよう'); setTimeout(updateCompact,60);
 }
@@ -2491,8 +2509,6 @@ function computeRec(){
   if(noSew>=3) return can('septic')?{goal:'町じゅうの下水をきれいにしよう',why:'使った水（下水）をそのまま流すと、川や海がよごれてしまうよ',cur:zb.length-noSew,max:zb.length,done:()=>noCov(sewCov)<3,msg:`🚽 下水を処理できない建物が${noSew}けん！ 浄化槽を建てるか、水道管をのばそう`,id:(can('sewer')&&bestTile('sewer',()=>0))?'sewer':'septic',cov:'sew'}:{goal:'町じゅうの下水をきれいにしよう',why:'使った水（下水）をそのまま流すと、川や海がよごれてしまうよ',cur:zb.length-noSew,max:zb.length,done:()=>noCov(sewCov)<3,msg:`🚽 下水を処理できない建物が${noSew}けん！ 水道管をのばそう`,id:null,tab:'road'};
   if((s.jamPct||0)>30) return can('metro')?{goal:'渋滞を30%以下にしよう',why:'車が道路にあふれると渋滞する。電車や地下鉄でたくさんの人を運べば、車がへるよ',done:()=>(stat.jamPct||0)<=30,msg:`🚗 渋滞が${s.jamPct}%！ 住民の不満が上がって生産性が下がっているよ。地下鉄の駅を建てよう`,id:'metro',cov:'metro'}:{goal:'渋滞を30%以下にしよう',why:'車が道路にあふれると渋滞する。電車や地下鉄でたくさんの人を運べば、車がへるよ',done:()=>(stat.jamPct||0)<=30,msg:`🚗 渋滞が${s.jamPct}%！ 住民の不満が上がって生産性が下がっているよ。道路をふやして車を分散させよう`,id:null,tab:'road'};
   { const ne=zb.filter(b=>b.edu>0); if(ne.length) return can('school')?{goal:'町じゅうに学校をとどけよう',why:'学校がないと、働く人の知識や技術が育たず、仕事の力（生産性）が下がるよ',cur:zb.length-ne.length,max:zb.length,done:()=>!S.blds.some(b=>(b.k in ZB)&&b.edu>0),msg:`🏫 学校がない地域の${ne.length}けんで生産性が下がっているよ（毎日-10%）。学校を建てよう`,id:'school',cov:'school'}:{msg:`🏫 学校がない地域の生産性が毎日下がっているよ。問題に正解して学校を開放しよう`,id:null,tab:'study'}; }
-  const far=S.blds.filter(b=>(b.k in ZB)&&!nearRoad[idx(b.x,b.z)]).length;
-  if(far>2) return {why:'道路につながっていないと、人や物が出入りできないよ',msg:`🛣 道路から遠い建物が${far}けんあるよ。そばに道路を引こう`,id:null,tab:'road'};
   const rs=S.blds.filter(b=>b.k==='R');
   for(const [id,key,txt] of [['fire','fire','消防署'],['police','police','交番'],['clinic','health','病院'],['park','park','公園']]){
     if(!can(id)) continue; const un=rs.filter(b=>!cov[key][idx(b.x,b.z)]).length;
@@ -2656,7 +2672,7 @@ function showInfo0(x,z){
   if(b.k==='station'){ const on=railInfo.active.has(b.id), lv=delayLv(); infoEl.innerHTML=`<h3>🚉 駅</h3><p class="hint">${SVM.station.desc}</p><ul><li><span>🚃 運行</span><b>${on?DELAY_NAME[lv]:'止まっている（線路でつながった駅がもう1つ必要）'}</b></li>${on?`<li><span>👥 乗客</span><b>${fmtN(stat.riders||0)}／${fmtN(stat.trainCap||0)}人（混雑${Math.round((stat.trainLoad||0)*100)}%）</b></li><li><span>⛰ 山のそばの線路</span><b>${railInfo.mtn}マス${railInfo.mtn?'（動物とぶつかることがある）':''}</b></li>`:''}</ul><p class="hint">混雑が60%をこえると遅れやすくなり、100%・130%をこえると大きく遅れる。遅延のレベルが上がるほど、駅のまわりの住民の不満が上がるよ。</p><button class="mini" data-x>とじる</button>`; infoEl.hidden=false; return; }
   if(SVM[b.k]){ const sv=SVM[b.k]; infoEl.innerHTML=`<h3>${sv.emoji} ${sv.name}</h3><p class="hint">${sv.desc}</p><ul>${sv.pow?`<li><span>⚡ 発電</span><b>${sv.pow}</b></li>`:''}${sv.wat&&!sv.unl?`<li><span>💧 給水</span><b>${sv.wat}</b></li>`:''}${sv.sew&&!sv.unl?`<li><span>🚽 下水処理</span><b>${sv.sew}</b></li>`:''}${sv.cov?`<li><span>とどく範囲</span><b>${AREA_COV.includes(b.k)?'4区画（2×2の土地）':sv.cov[1]+'マス'}</b></li>`:''}${b.k==='police'?`<li><span>🚓 担当の警察署</span><b>${b.boss!=null?'あり（守る範囲1.5倍・15マス）':'なし（警察署を建てると近い交番から担当する）'}</b></li>`:''}${b.k==='keisatsu'?`<li><span>👮 担当している交番</span><b>${S.blds.filter(o=>o.k==='police'&&o.boss===b.id).length} / ${KOBAN_PER}</b></li>`:''}${(sv.pow||b.k==='battery')?`<li><span>⚡ 電柱</span><b>${poleLinked(b)?'つながっている':'つながっていない（2マス以内に電柱を）'}</b></li>`:''}${b.k==='battery'?`<li><span>🔋 ためた電気（町全体）</span><b>${fmtN(Math.round(S.batt||0))} / ${fmtN(stat.battCap||0)}</b></li><li><span>いまの動き</span><b>${stat.battOut>0?`送電中 ${Math.round(stat.battOut)}`:stat.battIn>0?`充電中 ${Math.round(stat.battIn)}`:'待機中'}</b></li>`:''}${sv.wrad?`<li><span>💧 水の範囲</span><b>${sv.unl?`半径${Math.round(sv.wrad*(b.eff<1?.5:1))}マス（水道管でつなぐ）・量の上限なし`:sv.wrad+'マス＋水道管'}</b></li>`:''}${sv.srad?`<li><span>🚽 下水の範囲</span><b>${sv.unl?`半径${sv.srad}マス（水道管でつなぐ）・量の上限なし`:sv.srad+'マス＋水道管'}</b></li>`:''}${b.eff!=null&&(sv.pow||sv.wat)?`<li><span>⚙ 効率</span><b>${Math.round(b.eff*100)}%</b></li>`:''}${sv.tour?`<li><span>🧳 観光・貿易</span><b>あり</b></li>`:''}</ul>${(sv.wat||sv.sew)&&!sv.unl?waterStatus(b,sv):''}${sv.unl?unlStatus(b,sv):''}${b.why?`<p class="hint">⚠️ ${b.why}</p>`:''}<button class="mini" data-x>とじる</button>`; infoEl.hidden=false; return; }
   const s=zst(b), yes=v=>v?'✅':'❌', J=!EASY();
-  const need=[['🛣 道路につながる',nearRoad[i]],['⚡ 電気',b.pw],['💧 水',b.wt],['🚒 消防',cov.fire[i]],['👮 交番・警察',cov.police[i]]];
+  const need=[['⚡ 電気',b.pw],['💧 水',b.wt],['🚒 消防',cov.fire[i]],['👮 交番・警察',cov.police[i]]];
   need.push([b.edu?`🏫 学校（ないので生産性-${b.edu*10}%）`:'🏫 学校',cov.school[i]]);
   if(b.k==='R') need.push(['🏥 病院',cov.health[i]],['🌳 公園',cov.park[i]]);
   need.push(['🚗 道路がすいている',(b.tr||0)<=.6]);
@@ -2676,10 +2692,12 @@ function renderRec(){ setTimeout(layoutSide,0);
   rec=computeRec(); if(rec&&rec.goal) recPrev=rec;
   if(!rec){ recEl.hidden=true; return; }
   const sv=rec.id&&!rec.id.startsWith('v:')?SVM[rec.id]:null;
-  recEl.innerHTML=`<b>💡 おすすめ</b>${rec.goal?`<div class="goal">🎯 次の目標：${rec.goal}</div>${rec.max?`<div class="gauge"><i style="width:${Math.max(3,Math.min(100,Math.round(rec.cur/rec.max*100)))}%"></i></div><div class="gnum">いま ${fmtN(rec.cur)} / ${fmtN(rec.max)}</div>`:''}`:''}${rec.msg}${rec.why?`<div class="gnum" style="margin-top:3px">💭 なぜ？ ${rec.why}</div>`:''}${rec.id&&assistLv()==='with'&&(rec.id.startsWith('v:')?rec.slot&&rec.ok:SVM[rec.id]&&S.money>=svCost(rec.id))?`<div class="row"><button class="mini" data-spot>📍 おすすめの場所を見る</button></div>`:''}${rec.poles&&assistLv()==='auto'?`<div class="row"><button class="mini go" data-vpole ${S.money>=poleCostFor(rec.poles)?'':'disabled'}>⚡ おまかせで電柱を立てる（${rec.poles}本 💰${fmtN(poleCostFor(rec.poles))}）</button></div>`:''}${rec.id&&assistLv()==='auto'?`<div class="row"><button class="mini go" data-auto ${rec.id.startsWith('v:')?(rec.ok&&rec.slot?'':'disabled'):''}>${rec.id.startsWith('v:')?'おまかせで建てる':`おまかせで建てる（💰${fmtN(svCost(rec.id))}）`}</button></div>`:rec.tab?`<div class="row"><button class="mini" data-gotab="${rec.tab}">${{road:'道路タブへ',zone:'区画タブへ',study:'けんきゅうへ',land:'土地タブへ',svc:'施設タブへ',move:'転生タブへ'}[rec.tab]}</button></div>`:''}`;
+  recEl.classList.toggle('min',!!S.recMin);
+  if(S.recMin){ recEl.innerHTML=`<button class="recTog" data-rectog aria-expanded="false">💡 おすすめ ▼ ひらく</button>`; recEl.hidden=false; return; }
+  recEl.innerHTML=`<div class="recHead"><b>💡 おすすめ</b><button class="recTog" data-rectog aria-expanded="true">▲ とじる</button></div>${rec.goal?`<div class="goal">🎯 次の目標：${rec.goal}</div>${rec.max?`<div class="gauge"><i style="width:${Math.max(3,Math.min(100,Math.round(rec.cur/rec.max*100)))}%"></i></div><div class="gnum">いま ${fmtN(rec.cur)} / ${fmtN(rec.max)}</div>`:''}`:''}${rec.msg}${rec.why?`<div class="gnum" style="margin-top:3px">💭 なぜ？ ${rec.why}</div>`:''}${rec.id&&assistLv()==='with'&&(rec.id.startsWith('v:')?rec.slot&&rec.ok:SVM[rec.id]&&S.money>=svCost(rec.id))?`<div class="row"><button class="mini" data-spot>📍 おすすめの場所を見る</button></div>`:''}${rec.poles&&assistLv()==='auto'?`<div class="row"><button class="mini go" data-vpole ${S.money>=poleCostFor(rec.poles)?'':'disabled'}>⚡ おまかせで電柱を立てる（${rec.poles}本 💰${fmtN(poleCostFor(rec.poles))}）</button></div>`:''}${rec.id&&assistLv()==='auto'?`<div class="row"><button class="mini go" data-auto ${rec.id.startsWith('v:')?(rec.ok&&rec.slot?'':'disabled'):''}>${rec.id.startsWith('v:')?'おまかせで建てる':`おまかせで建てる（💰${fmtN(svCost(rec.id))}）`}</button></div>`:rec.tab?`<div class="row"><button class="mini" data-gotab="${rec.tab}">${{road:'道路タブへ',zone:'区画タブへ',study:'けんきゅうへ',land:'土地タブへ',svc:'施設タブへ',move:'転生タブへ'}[rec.tab]}</button></div>`:''}`;
   recEl.hidden=false;
 }
-recEl.addEventListener('click',e=>{ if(e.target.closest('[data-spot]')){ sfx.click(); showSpot(); return; } if(e.target.closest('[data-vpole]')){ const c0=poleCostFor(vilConnect(true)); if(S.money>=c0){ sfx.build(); const n=vilConnect(false); S.money=Math.max(0,S.money-poleCostFor(n)); simulate(); save(); renderHud(); renderRec(); } return; } if(e.target.closest('[data-auto]')){ sfx.click(); autoBuild(); renderRec(); } const g=e.target.closest('[data-gotab]'); if(g){ sfx.click(); setTab(g.dataset.gotab); } });
+recEl.addEventListener('click',e=>{ if(e.target.closest('[data-rectog]')){ sfx.click(); S.recMin=!S.recMin; save(); renderRec(); return; } if(e.target.closest('[data-spot]')){ sfx.click(); showSpot(); return; } if(e.target.closest('[data-vpole]')){ const c0=poleCostFor(vilConnect(true)); if(S.money>=c0){ sfx.build(); const n=vilConnect(false); S.money=Math.max(0,S.money-poleCostFor(n)); simulate(); save(); renderHud(); renderRec(); } return; } if(e.target.closest('[data-auto]')){ sfx.click(); autoBuild(); renderRec(); } const g=e.target.closest('[data-gotab]'); if(g){ sfx.click(); setTab(g.dataset.gotab); } });
 
 /* タブ */
 let tab='vbuild', topicSel='any';
@@ -2857,14 +2875,14 @@ function openSetup(first){
   setupEl.hidden=false;
 }
 setupEl.addEventListener('click',e=>{
-  const my=e.target.closest('[data-modeyes]'); if(my){ sfx.click(); const nm=my.dataset.modeyes; hardReset(); S.mode=nm; S.money=START_MONEY[nm]||200; save(); setupEl.hidden=true; simulate(); renderHud(); renderTab(); renderRec(); toast(`${MODE_NAME[nm]}モードで、はじめから始めたよ。まずは「家」を選んで、黄色いわくの中をタップしよう！`); return; }
+  const my=e.target.closest('[data-modeyes]'); if(my){ sfx.click(); const nm=my.dataset.modeyes; hardReset(); S.mode=nm; S.money=START_MONEY[nm]||200; save(); setupEl.hidden=true; simulate(); renderHud(); renderTab(); renderRec(); toast(`${MODE_NAME[nm]}モードで、はじめから始めたよ。`); S.tut={}; S.tips={}; setTimeout(()=>tutStart('village'),500); return; }
   if(e.target.closest('[data-modeno]')){ sfx.click(); openSetup(false); return; }
   const m=e.target.closest('[data-mode]'); if(m&&S.mode&&m.dataset.mode!==S.mode){ sfx.click(); const nm=m.dataset.mode;
     const box=setupEl.querySelector('.modewarn')||document.createElement('div'); box.className='modewarn';
     box.innerHTML=`<b>⚠️ ${MODE_NAME[nm]}モードに変えると、いまのデータ（町・お金・🏅・実績・アップグレードなど）はすべて消えて、はじめからになります。</b><div class="row" style="margin-top:6px;gap:8px"><button class="btn primary" data-modeyes="${nm}">消して${MODE_NAME[nm]}モードではじめる</button><button class="btn" data-modeno>やめる</button></div>`;
     setupEl.querySelector('.modes').after(box); return; }
   if(m&&S.mode&&m.dataset.mode===S.mode){ sfx.click(); setupEl.hidden=true; return; }
-  if(m){ sfx.click(); const first=!S.mode; S.mode=m.dataset.mode; if(first&&S.phase==='village'&&S.blds.length===0) S.money=START_MONEY[S.mode]||200; if(S.phase==='town'&&!EASY()&&S.nextDis>2000) S.nextDis=360; save(); setupEl.hidden=true; simulate(); renderHud(); renderTab(); renderRec(); toast(`${MODE_NAME[S.mode]}モードにしたよ`); if(first) toast('まずは「家」を選んで、黄色いわくの中をタップしよう！'); setTimeout(updateCompact,60); return; }
+  if(m){ sfx.click(); const first=!S.mode; S.mode=m.dataset.mode; if(first&&S.phase==='village'&&S.blds.length===0) S.money=START_MONEY[S.mode]||200; if(S.phase==='town'&&!EASY()&&S.nextDis>2000) S.nextDis=360; save(); setupEl.hidden=true; simulate(); renderHud(); renderTab(); renderRec(); toast(`${MODE_NAME[S.mode]}モードにしたよ`); setTimeout(updateCompact,60); if(first&&!(S.tut&&S.tut.village)) setTimeout(()=>tutStart('village'),500); return; }
   const as=e.target.closest('[data-assist]'); if(as){ sfx.click(); S.assist=as.dataset.assist; if(autoInfra()&&!S.autoInf){ S.autoInf=1; autoInfraAll(); } save(); renderRec(); renderTab(); openSetup(false); toast(`🤝 アシスト：${ASSIST.find(a=>a[0]===S.assist)[1]}`); return; }
   const lt=e.target.closest('[data-lite]'); if(lt){ sfx.click(); const v=lt.dataset.lite==='1'; if(v!==LITE){ LITE=v; try{ localStorage.setItem('rika-city-lite',v?'1':'0'); }catch(err){} applyPixelRatio(); resize(); toast(v?'🖥 かるい画質にしたよ（なめらかさを少し下げて、動きを軽くする）':'🖥 ふつうの画質にもどしたよ'); } openSetup(false); return; }
   if(e.target.closest('[data-close]')){ setupEl.hidden=true; return; }
@@ -3139,10 +3157,11 @@ function openHelp(){
   const E=EASY(), A=ADULT(), only=t=>`<span class="tag">${t}</span>`, JA=only('中学生・大人');
   const sec=(title,body,open)=>`<details${open?' open':''}><summary>${title}</summary>${body}</details>`;
   helpEl.innerHTML=`<h2>❓ あそびかた</h2><p class="hint">いまのモード：<b>${MODE_NAME[S.mode]||'未選択'}モード</b>。見たいところをタップすると開くよ。</p>
+  ${sec('🎓 チュートリアル（もう一度見る）',tutHelpHtml(),true)}
   ${sec('🏘 町づくりの流れ',`<ul><li>まずは村から。家・風車・給水塔などを建てて、人口100人で「町に発展させる」。</li><li>町になったら、道路を引き、🏘区画（住宅・商業・工業）をぬると、建物が自動で建つ。</li><li>🏛施設で、電気・水・安全などを用意しよう。足りない施設は🔬けんきゅうの問題に正解して解放。</li><li>🗺土地を買うと、山・川・海・島のある新しい場所に広げられる。</li><li>✨はじめは見えない施設もある。転生した回数、開放した施設の数、⭐むずかしい問題（2回目以降に出るレベルの高い問題）の正解で、新しい施設があらわれるよ。</li></ul>`,true)}
   ${sec('🔬 問題と研究ポイント',`<ul><li>問題にちょうせんするだけで🔬と💰がもらえる。ひっかけを選ぶと少し、正解するともっと。</li><li>🔬と、分野ごとの正解数で施設を解放する。勉強するほど町が育つ！</li><li>夜に解くと🔬が1.2倍。</li><li>📚知識ボーナス：はじめて正解した問題1問につき、町の収益が×1.01（1問ごとにかけ算で重なり、転生しても消えない）。100問で約2.7倍、500問で約145倍！</li><li>🔥 てごわい問題ボーナス：🔥てごわい問題にはじめて正解するたびに、収益×1.05（ほかのボーナスとは別に、かけ算で重なる。転生しても消えない）。</li><li>実績の%は足し算でまとめるよ（例：実績10こ → +10%）。</li><li>一度ちょうせんすると3分間は次の問題にちょうせんできない。正解したときだけ、すぐに次の問題へ進める。</li><li>📒まちがい直しノート：まちがえた問題がたまる。答えと解説を見ると、次の1回だけその問題にもう一度ちょうせんでき、正解するとごほうび×1.5。</li></ul>`)}
   ${sec('⚡💧🚽 電気・水・下水',`<ul><li>画面上の ⚡ 💧 🚽 は「使う量／作れる量」。作れる量が足りないと、建物が困る。</li><li>電気は⚡電柱で送る。発電所から2マス以内の電柱に電気が流れ、電柱から2マスまでの建物にとどく。電柱はマスを使わないので道路や建物の上にも立てられる。水は給水施設のまわりや🚰水道管から2マスまでにとどく。</li><li>🔋蓄電所を電柱につなぐと、昼などに電気があまったぶんをためて、夜や大停電で足りないときに自動で送ってくれる。</li><li>発電所は場所で効率が変わる（風車は海辺や山のそば、火力は川や海のとなりが◎）。発電所は道路がなくても建てられる。</li><li>${E?'小学生モードでは下水はゆるめ。':'下水は浄化槽・下水処理場と水道管で処理する。処理しないと川や海がよごれ、住みやすさや漁業が下がる。浄水場・下水処理場は、半径40マスの中なら、水道管でつないだ建物に、量の上限なく水を配り、下水を処理できる。浄水場は下水処理場より上流に。'}</li></ul>`)}
-  ${sec('😊 まんぞく度と空き家',`<ul><li>建物には「まんぞく度」がある。道路・電気・水・下水がそろうと大きく上がり、消防・警察・病院・学校・公園・駅で上がる。公害・渋滞・犯罪・電車の遅延で下がる。</li>
+  ${sec('😊 まんぞく度と空き家',`<ul><li>建物には「まんぞく度」がある。電気・水・下水がそろうと大きく上がり、消防・警察・病院・学校・公園・駅で上がる。公害・渋滞・犯罪・電車の遅延で下がる。</li>
     <li>${E?'小学生モードでは空き家にならないよ。':`まんぞく度が25より低い状態が約${A?45:90}秒続くと空き家に。40をこえると人がもどる。`}</li>
     <li>建物をタップすると、足りないものが✅❌でわかる。右の「😊まんぞく」ボタンで地図を色分けできる。</li></ul>`)}
   ${sec('😠 不満と生産性・🚗 渋滞',`<ul><li>まんぞく度が低いほど「不満」が上がる。不満が30%をこえると、1%ごとに生産性（町のかせぎ）が1%下がる。</li><li>渋滞は道路をふやす・地下鉄の駅・電車でへらせる。昼は渋滞しやすい。右の「🚗交通」ボタンで混んでいる道路が見える。</li></ul>`)}
@@ -3163,7 +3182,93 @@ function openHelp(){
   helpEl.hidden=false;
 }
 $('#helpBtn').addEventListener('click',()=>{ sfx.click(); if(helpEl.hidden) openHelp(); else helpEl.hidden=true; });
-helpEl.addEventListener('click',e=>{ if(e.target.closest('[data-hclose]')){ sfx.click(); helpEl.hidden=true; } });
+helpEl.addEventListener('click',e=>{ if(e.target.closest('[data-hclose]')){ sfx.click(); helpEl.hidden=true; return; }
+  const tb=e.target.closest('[data-tut]'); if(tb&&!tb.disabled){ sfx.click(); helpEl.hidden=true; tutStart(tb.dataset.tut,true); return; }
+  const tp=e.target.closest('[data-tip]'); if(tp){ sfx.click(); helpEl.hidden=true; tipShow(tp.dataset.tip,true); return; } });
+
+/* ================= チュートリアル ================= */
+/* 説明する場所だけを明るくして、横に短い吹き出しを出す。「やってみよう」の手順は、実際にできたら自動で次へ進む */
+const tutSpot=$('#tutSpot'), tutBox=$('#tutBox'), tutTipEl=$('#tutTip');
+const vis=el=>{ if(!el) return false; const r=el.getBoundingClientRect(); return r.width>2&&r.height>2&&getComputedStyle(el).visibility!=='hidden'; };
+const tutCnt={ house:()=>S.blds.filter(b=>b.k==='V'&&b.vt==='vhouse').length,
+  road:()=>{ let n=0; for(let i=0;i<road.length;i++) if(road[i]) n++; return n; },
+  zone:()=>{ let n=0; for(let i=0;i<zone.length;i++) if(zone[i]) n++; return n; } };
+const TUT={
+  village:{name:'🏠 はじめての村', steps:[
+    {t:'ようこそ、学習都市へ！',x:'まずは小さな村から始めよう。'},
+    {sel:['#hMoney'],t:'💰 お金',x:'建物を建てるとお金をかせげるよ！ かせいだお金で、建物をどんどん建てていこう！'},
+    {sel:['#hGoal','#hPop','#hudMore'],t:'👥 人口',x:'家を建てると人がふえる。100人になると、村を町に発展させられるよ。'},
+    {sel:['[data-tool="v:vhouse"]'],tab:'vbuild',t:'🏠 家を建ててみよう',x:'「家」をえらんで、地図の黄色いわくの中をタップしよう。',act:'家を1けん建てる',init:()=>tutCnt.house(),done:b=>tutCnt.house()>b},
+    {sel:['#hPow','#hudMore'],t:'⚡ 電気と 💧 水',x:'家には電気と水がいる。「使う量／作れる量」が足りないときは、風車や給水塔を建てよう。'},
+    {sel:['[data-tab="study"]'],t:'🔬 けんきゅう',x:'ここで問題にちょうせんできるよ。タブを開いてみよう。',act:'「けんきゅう」タブを開く',done:()=>tab==='study'},
+    {sel:['[data-quiz]'],tab:'study',t:'✏️ 問題を解いてみよう',x:'正解すると🔬研究ポイントとお金がもらえる。🔬を集めると新しい建物が使えるようになるよ。',act:'問題を1問とく',init:()=>S.rp,done:b=>S.rp>b},
+    {sel:['#rec'],cond:()=>!$('#rec').hidden,t:'💡 おすすめ',x:'次に何をすればいいか、ここが教えてくれるよ。まよったら見てみよう。'},
+    {sel:[()=>document.body.classList.contains('compact')?'#hudMore':'.hud'],t:'🔍 わからない数字は？',x:'上にある数字やマークは、タップすると意味が出てくるよ。'},
+    {sel:['#helpBtn','#hudMore'],t:'❓ あそびかた',x:'この説明は、「あそびかた」からいつでも見返せるよ。さあ、村づくりを始めよう！'} ]},
+  town:{name:'🏙 町づくりの基本', need:()=>S.phase==='town', steps:[
+    {t:'町になった！',x:'ここからは、道路を引いて「区画」をぬると、家やお店が自動で建つようになるよ。'},
+    {sel:['[data-tool="road"]'],tab:'road',t:'🛣 道路を引こう',x:'「道路」をえらんで、地図の上をドラッグ（なぞる）しよう。',act:'道路をのばす',init:()=>tutCnt.road(),done:b=>tutCnt.road()>b},
+    {sel:['[data-tool="R"]'],tab:'zone',t:'🏘 区画をぬろう',x:'「住宅」をえらんで、道路ぞいをドラッグ。しばらくすると家が建つよ。',act:'住宅の区画をぬる',init:()=>tutCnt.zone(),done:b=>tutCnt.zone()>b},
+    {sel:['[data-tool="pole"]'],tab:'road',t:'⚡ 電柱と 🚰 水道管',x:'電気と水は、電柱と水道管で建物までとどける。とどいていない建物は困ってしまうよ。'},
+    {sel:['[data-tab="svc"]'],t:'🏛 施設',x:'発電所・浄水場・消防署・学校など。問題を解いて🔬をためると、新しい施設が開放されるよ。'},
+    {sel:['.views'],t:'🗺 地図の表示',x:'渋滞・電気・水道などを、地図の色で確かめられる。困ったときに使ってみよう。'},
+    {sel:['.hud'],hud:1,t:'📊 町の情報',x:'町になると、上の情報がふえるよ。ここから大事なものを順番に紹介するね。'},
+    {sel:['#hHappy'],hud:1,cond:()=>!$('#hHappy').hidden,t:'😠 不満',x:'住民がどれくらい困っているか。電気・水・下水などが足りないと上がるよ。30%をこえると、町のかせぎが下がってしまう。'},
+    {sel:['#hProd'],hud:1,cond:()=>!$('#hProd').hidden,t:'🏭 生産性',x:'町のかせぐ力。不満が高かったり、学校がとどいていなかったりすると下がるよ。'},
+    {sel:['#hJam'],hud:1,cond:()=>!$('#hJam').hidden,t:'🚗 渋滞',x:'道路の混みぐあい。道路をふやしたり、駅や電車を使ったりするとへらせるよ。'},
+    {sel:['#hSew'],hud:1,cond:()=>!$('#hSew').hidden,t:'🚽 下水',x:'使った水をきれいにできる量。浄化槽や下水処理場で処理しよう。足りないと住民が困るよ。'},
+    {sel:['#hCrime'],hud:1,cond:()=>!$('#hCrime').hidden,t:'🚨 犯罪',x:'町の犯罪の多さ。交番や警察署を建てるとへらせるよ。'},
+    {sel:['#hWarm'],hud:1,cond:()=>!$('#hWarm').hidden,t:'🌡 温暖化',x:'火力発電所や工場が出すCO₂で進む。進むほど、災害やトラブルが起きやすくなるよ。'},
+    {sel:['#hRp'],hud:1,cond:()=>!$('#hRp').hidden,t:'🔬 研究ポイント',x:'問題を解くとたまる。新しい施設を開放するときに使うよ。'},
+    {sel:['.hud'],hud:1,t:'🔍 くわしく知りたいときは',x:'どの情報も、タップするとくわしい説明が出るよ。困ったら見てみよう。'},
+    {sel:['#hMed','#hudMore'],t:'🏅 転生',x:'お金をかせぐと🏅がたまる。「転生」すると新しい土地で、もっと強くなって始められるよ。'},
+    {sel:['#helpBtn','#hudMore'],t:'がんばって！',x:'くわしいしくみは「あそびかた」にのっているよ。すてきな町をつくろう！'} ]} };
+let tutRun=null;
+function tutStart(name,replay){ const T=TUT[name]; if(!T) return; if(T.need&&!T.need()) return;
+  if(!S.tut) S.tut={}; tutRun={name,i:-1,replay}; tutNext(); }
+function tutHud(o){ const h=document.querySelector('.hud'); if(!isMob()) return; if(o&&!h.classList.contains('open')){ h.classList.add('open'); tutRun.hudOpened=1; } else if(!o&&tutRun&&tutRun.hudOpened){ h.classList.remove('open'); tutRun.hudOpened=0; } else return; $('#hudMore').setAttribute('aria-expanded',String(h.classList.contains('open'))); renderHud(); }
+function tutEnd(skip){ if(!tutRun) return; tutHud(false); S.tut[tutRun.name]=1; save(); tutRun=null; tutSpot.hidden=true; tutBox.hidden=true; if(skip) toast('チュートリアルは「❓あそびかた」からいつでも見られるよ'); }
+function tutNext(){ const T=TUT[tutRun.name];
+  do{ tutRun.i++; } while(tutRun.i<T.steps.length && T.steps[tutRun.i].cond && !T.steps[tutRun.i].cond());
+  if(tutRun.i>=T.steps.length){ tutEnd(false); return; }
+  const st=T.steps[tutRun.i]; tutHud(!!st.hud); if(st.tab){ if(tab!==st.tab) setTab(st.tab); else { sheetOpen=true; syncSheet(); } }
+  tutRun.base=st.init?st.init():null; tutRun.ok=false;
+  const n=T.steps.length, last=tutRun.i===n-1;
+  tutBox.innerHTML=`<h3>${st.t}</h3><div>${st.x}</div>${st.act?`<div class="tutAct">👉 やってみよう：${st.act}</div>`:''}
+    <div class="row"><span class="step">${tutRun.i+1} / ${n}</span><span>${st.act?'<button class="skip" data-tutnext>やらずに次へ</button>':`<button class="btn primary" data-tutnext>${last?'はじめる！':'つぎへ'}</button>`}</span></div>
+    <div class="row" style="margin-top:2px"><span></span><button class="skip" data-tutskip>チュートリアルをとばす</button></div>`;
+  tutBox.hidden=false; tutPlace(); }
+function tutTarget(st){ for(const q of (st.sel||[])){ const sel=typeof q==='function'?q():q; const el=document.querySelector(sel); if(vis(el)) return el; } return null; }
+function tutPlace(){ if(!tutRun) return; const st=TUT[tutRun.name].steps[tutRun.i], stage=$('#stage').getBoundingClientRect();
+  const busy=!quizEl.hidden||!helpEl.hidden||!setupEl.hidden||!limboEl.hidden; tutSpot.hidden=busy; tutBox.hidden=busy; if(busy) return;
+  const el=tutTarget(st), bw=tutBox.offsetWidth, bh=tutBox.offsetHeight, W2=stage.width, H2=stage.height;
+  if(!el){ tutSpot.classList.add('center'); Object.assign(tutSpot.style,{left:W2/2+'px',top:H2/2+'px'}); Object.assign(tutBox.style,{left:Math.max(10,(W2-bw)/2)+'px',top:Math.max(10,(H2-bh)/2)+'px'}); return; }
+  tutSpot.classList.remove('center'); const r=el.getBoundingClientRect(), pad=5;
+  const x=r.left-stage.left-pad, y=r.top-stage.top-pad, w=r.width+pad*2, h=r.height+pad*2;
+  Object.assign(tutSpot.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+  let bx=Math.min(Math.max(10,x+w/2-bw/2),W2-bw-10), by=(y+h/2<H2/2)?y+h+12:y-bh-12;
+  if(by<8) by=Math.min(H2-bh-8,y+h+12); if(by+bh>H2-8) by=Math.max(8,y-bh-12);
+  Object.assign(tutBox.style,{left:bx+'px',top:by+'px'}); }
+(function tutLoop(){ if(tutRun){ const st=TUT[tutRun.name].steps[tutRun.i];
+    if(st&&st.done&&!tutRun.ok&&st.done(tutRun.base)){ tutRun.ok=true; sfx.click(); setTimeout(()=>{ if(tutRun) tutNext(); },700); }
+    tutPlace(); }
+  requestAnimationFrame(tutLoop); })();
+tutBox.addEventListener('click',e=>{ if(e.target.closest('[data-tutnext]')){ sfx.click(); tutNext(); return; } if(e.target.closest('[data-tutskip]')){ sfx.click(); tutEnd(true); } });
+/* はじめて起きたときの一言（1回だけ）。あそびかたから読み返せる */
+const TIPS={
+  disaster:['🌀 災害が起きた！','地震・台風・火事などは、建物をこわしたり、浄水場や下水処理場を止めたりする。消防署・堤防・砂防ダムなどを建てておくと、ひがいを小さくできるよ。'],
+  blackout:['⚡ 大停電','発電所の電気が一時的にへった。蓄電所や、いろいろな種類の発電所を組み合わせておくと、困りにくくなるよ。'],
+  trouble:['⚠️ トラブル発生','上に出ている赤い表示が、いま起きているトラブルと残り時間。タップするとくわしく見られる。対策になる施設を建てると、ひがいが小さく、早く終わるよ。'],
+  gold:['🌟 ラッキースター','町の上に星が出た！ タップすると、お祭りや臨時収入などのごほうびがもらえるよ。しばらくすると消えるので、見つけたら早めにタップ！'],
+  limbo:['✨ 転生の間','ここでは🏅を使って、ずっと続くパワーアップを買えるよ。買い終わったら新しい土地へ出発しよう。問題も少しレベルアップするよ。'],
+  legend:['👑 最強施設のちょうせん','その施設に関係する、むずかしめの問題が出るよ。続けて正解すると開放！ まちがえたら少し待ってから、もう一度ちょうせんできるよ。']};
+function tipShow(key,force){ const T=TIPS[key]; if(!T) return; if(!S.tips) S.tips={}; if(S.tips[key]&&!force) return; S.tips[key]=1; save();
+  const sh=$('#sheet').getBoundingClientRect(); tutTipEl.style.setProperty('--sheetH',Math.max(0,innerHeight-sh.top)+'px');
+  tutTipEl.innerHTML=`<b class="tt">${T[0]}</b>${T[1]}<div class="row"><button class="btn primary" data-tipok>わかった</button></div>`; tutTipEl.hidden=false; }
+tutTipEl.addEventListener('click',e=>{ if(e.target.closest('[data-tipok]')){ sfx.click(); tutTipEl.hidden=true; } });
+function tutHelpHtml(){ const town=S.phase==='town', seen=Object.keys(TIPS).filter(k=>(S.tips||{})[k]);
+  return `<div class="tutBtns"><button class="btn" data-tut="village">${TUT.village.name}</button><button class="btn" data-tut="town" ${town?'':'disabled'}>${TUT.town.name}</button></div>${town?'':'<p class="hint">「町づくりの基本」は、村が町になると見られるよ。</p>'}
+    <p class="hint" style="margin-top:6px">はじめて起きたときの説明${seen.length?'（タップで読み返す）':'：まだないよ。災害やラッキースターなどが起きると、ここにたまっていくよ。'}</p>${seen.length?`<div class="tutBtns">${seen.map(k=>`<button class="btn" data-tip="${k}">${TIPS[k][0]}</button>`).join('')}</div>`:''}`; }
 
 /* ================= 問題 ================= */
 const quizEl=$('#quiz');
@@ -3266,7 +3371,7 @@ function openLegend(id){ const sv=SVM[id]; if(!sv) return;
   if(legOK(id)){ toast(`${sv.emoji}${sv.name}は、もう開放しているよ`); return; }
   if(id==='spaceel'&&!LEG5.every(legOK)){ toast('宇宙エレベーターの最終試験は、伝説の施設を5つ全部開放すると挑戦できるよ'); return; }
   if(legWait()>0){ toast(`⏳ 次の挑戦まで あと${fmtCD(legWait())}。まちがえたところを見直しておこう`); return; }
-  legRun={id,need:id==='spaceel'?5:3,got:0,asked:[]}; legAsk(); }
+  legRun={id,need:id==='spaceel'?5:3,got:0,asked:[]}; tipShow('legend'); legAsk(); }
 function legAsk(){ const r=legRun, sv=SVM[r.id], pool=LEG_Q[r.id][legLv()];
   const left=pool.map((q,i)=>i).filter(i=>!r.asked.includes(i)); const k=left[Math.floor(Math.random()*left.length)]; r.asked.push(k); const q=pool[k];
   const opts=[{v:q.a,k:'a'},{v:q.n,k:'n'},...q.w.map(v=>({v,k:'w'}))]; for(let i=opts.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [opts[i],opts[j]]=[opts[j],opts[i]]; }
@@ -3318,7 +3423,7 @@ function openLimbo(g){
     ${rows}
     <p class="hint" style="margin-top:10px">💹 時代が進んで物価が少し上がるよ：次の土地では施設 ×${priceUp().toFixed(2)}・土地 ×${landUp().toFixed(2)}（転生するたびに施設+5%・土地+10%）。🏅で収益が上がるぶん、これまでより大きな町をめざそう。</p>
     <div class="acts"><button class="big" data-reborn>🌱 再誕する（${S.gen}つめの土地へ）</button></div></div>`;
-  limboEl.hidden=false;
+  limboEl.hidden=false; setTimeout(()=>tipShow('limbo'),300);
 }
 limboEl.addEventListener('click',e=>{
   const pm=e.target.closest('[data-perm]'); if(pm&&S.limbo){ const x=SVM[pm.dataset.perm]; if(!S.perm.includes(x.id)&&S.pts>=x.un.pts){ S.pts-=x.un.pts; S.perm.push(x.id); sfx.unlock(); save(); openLimbo(0); } return; }
@@ -3354,7 +3459,7 @@ function spawnGold(forceRare){
   const rare=forceRare===true||(forceRare!==false&&Math.random()<.06);
   gold={pos:new THREE.Vector3(wx(x),2.4,wz(z)),t:rare?9:13,age:0,rare};
   goldEl.classList.toggle('rare',rare); goldEl.textContent=rare?'🌟':'⭐'; goldEl.setAttribute('aria-label',rare?'レインボースター！ タップすると大きなごほうび':'ラッキースター！ タップするとごほうびがもらえるよ');
-  goldEl.hidden=false; sfx.near();
+  goldEl.hidden=false; sfx.near(); tipShow('gold');
   if(rare) toast('🌈 めったに出ないレインボースターだ！ はやくタップしよう！');
   else if(!S.goldGot) toast('⭐ ラッキースターが出た！ 消える前にタップしよう');
 }
@@ -3428,7 +3533,8 @@ function hardReset(){
   openSetup(true);
   toast('セーブデータを消して、はじめからにしました');
 }
-function startGame(){ setupWorld(); simulate(); renderHud(); setTab(S.phase==='village'?'vbuild':'road'); renderRec(); }
+function startGame(){ if(!S.tut){ S.tut={}; if(S.blds.length||S.phase==='town'){ S.tut.village=1; if(S.phase==='town') S.tut.town=1; } } if(!S.tips) S.tips={};
+  setupWorld(); simulate(); renderHud(); setTab(S.phase==='village'?'vbuild':'road'); renderRec(); if(S.mode&&S.phase==='village'&&!S.tut.village) setTimeout(()=>tutStart('village'),900); }
 try{ startGame(); }
 catch(err){
   try{ const raw=localStorage.getItem(SAVE_KEY); if(raw) localStorage.setItem(SAVE_KEY+'-backup',raw); localStorage.removeItem(SAVE_KEY); }catch(e){}
